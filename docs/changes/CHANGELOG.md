@@ -15,6 +15,19 @@ Formato:
 
 ---
 
+## 2026-11-27 · fix: pedidos recurrentes, arreglos tras la prueba en Chrome
+- Rama: feat/store-recurring-orders
+- Qué cambió y por qué:
+  - «Cambiar tarjeta» con un pedido pendiente respondía «No pudimos cambiar tu tarjeta» y no cobraba. El error estaba en kadesh-back: repetía la llave de idempotencia de Stripe. Ahora cobra y paga el pedido.
+  - Si guardar la tarjeta falla después de confirmarla en Stripe, el reintento usa el mismo SetupIntent y no lo confirma otra vez; antes Stripe respondía «error de procesamiento».
+  - La alerta de pago y «Revisa tu pago» siguen visibles mientras el pedido del ciclo siga sin pagar, aunque se cambie la tarjeta.
+  - El enlace del pedido ya no dice «Pedido recurrente: Pedido recurrente» cuando el plan no tiene nombre.
+  - Tras un cobro desde la pantalla (alta con fecha de hoy o cambio de tarjeta), la campana vuelve a pedir su contador una vez. Si el alta usó una dirección nueva, se borra de la caché la lista de direcciones, porque kadesh-back ya la guarda.
+  - «Cancelar» del alta mide 44 px de alto.
+- Archivos: src/components/store/subscriptions/{CardSetupForm.tsx,SubscriptionBuilder.tsx,SubscriptionDetail.tsx}, src/components/store/orders/OrderDetail.tsx
+- GraphQL: ninguna (cambia el comportamiento de `updateMyStoreSubscriptionPaymentMethod` y `createMyStoreSubscription` en kadesh-back)
+- Móvil: [prompt](../mobile-sync/2026-11-27-pedidos-recurrentes.md) (actualizado: alerta de pago y reintento del SetupIntent)
+
 ## 2026-11-27 · feat: pedidos recurrentes y la tienda en la ficha de la mascota
 - Rama: feat/store-recurring-orders
 - Qué cambió y por qué: cualquier persona con sesión (con o sin mascotas) puede pedir que se le compren los mismos productos cada N semanas o meses. El pedido se crea y se cobra solo en cada fecha.

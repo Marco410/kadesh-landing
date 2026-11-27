@@ -3,7 +3,7 @@
 import { useMemo, useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { useMutation, useQuery } from '@apollo/client';
+import { useApolloClient, useMutation, useQuery } from '@apollo/client';
 import { sileo } from 'sileo';
 import { Routes } from 'kadesh/core/routes';
 import { cn } from 'kadesh/utils/cn';
@@ -62,6 +62,7 @@ export default function SubscriptionBuilder({
   fromCart: boolean;
 }) {
   const router = useRouter();
+  const client = useApolloClient();
   const { user } = useUser();
   const today = useMemo(() => mexicoToday(), []);
 
@@ -140,6 +141,13 @@ export default function SubscriptionBuilder({
       }
       if (result.chargeStatus === 'failed') sileo.warning({ title: result.message });
       else sileo.success({ title: result.message });
+      // A new address was added to the book: the next screen that lists them asks again.
+      if (choice === NEW_ADDRESS) {
+        client.cache.evict({ fieldName: 'myStoreAddresses' });
+        client.cache.gc();
+      }
+      // A charge today leaves a notice (paid or failed): the bell's count catches up once.
+      if (result.chargeStatus) void client.refetchQueries({ include: ['NotificationUnreadCount'] });
       if (fromCart) cart.clear();
       router.push(Routes.store.subscription(result.subscription.summary.id));
     } catch (err) {
@@ -390,7 +398,7 @@ export default function SubscriptionBuilder({
           </li>
           <li>Si un cobro falla, lo intentamos {(terms?.maxAttempts ?? 3) - 1} veces más y te avisamos.</li>
         </ul>
-        <Link href={Routes.store.subscriptions} className="mt-4 inline-block text-sm font-semibold text-kadesh-700 hover:underline dark:text-kadesh-300">
+        <Link href={Routes.store.subscriptions} className="mt-3 inline-flex min-h-11 items-center px-1 text-sm font-semibold text-kadesh-700 hover:underline dark:text-kadesh-300">
           Cancelar
         </Link>
       </aside>

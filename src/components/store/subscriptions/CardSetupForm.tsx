@@ -1,6 +1,6 @@
 'use client';
 
-import { useMemo, useState, type FormEvent } from 'react';
+import { useMemo, useRef, useState, type FormEvent } from 'react';
 import { useMutation } from '@apollo/client';
 import { useTheme } from 'next-themes';
 import { Elements, PaymentElement, useElements, useStripe } from '@stripe/react-stripe-js';
@@ -16,22 +16,30 @@ function SetupForm({ submitLabel, onSaved }: { submitLabel: string; onSaved: (se
   const elements = useElements();
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  // A SetupIntent is confirmed once. If saving it in Kadesh fails, trying again sends the same one
+  // instead of confirming it again (Stripe would refuse).
+  const confirmedId = useRef<string | null>(null);
 
   const handleSubmit = async (event: FormEvent) => {
     event.preventDefault();
     if (!stripe || !elements || saving) return;
     setSaving(true);
     setError(null);
-    const origin = typeof window !== 'undefined' ? window.location.href : SITE_URL;
-    // Stripe resolves 3D Secure here, with the person present: later charges go without it.
-    const result = await stripe.confirmSetup({ elements, confirmParams: { return_url: origin }, redirect: 'if_required' });
-    if (result.error || !result.setupIntent?.id) {
-      setError(result.error?.message ?? 'No pudimos guardar tu tarjeta. Intenta con otra.');
-      setSaving(false);
-      return;
+    let setupIntentId = confirmedId.current;
+    if (!setupIntentId) {
+      const origin = typeof window !== 'undefined' ? window.location.href : SITE_URL;
+      // Stripe resolves 3D Secure here, with the person present: later charges go without it.
+      const result = await stripe.confirmSetup({ elements, confirmParams: { return_url: origin }, redirect: 'if_required' });
+      if (result.error || !result.setupIntent?.id) {
+        setError(result.error?.message ?? 'No pudimos guardar tu tarjeta. Intenta con otra.');
+        setSaving(false);
+        return;
+      }
+      setupIntentId = result.setupIntent.id;
+      confirmedId.current = setupIntentId;
     }
     try {
-      await onSaved(result.setupIntent.id);
+      await onSaved(setupIntentId);
     } finally {
       setSaving(false);
     }

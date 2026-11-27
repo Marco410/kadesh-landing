@@ -181,6 +181,8 @@ export default function SubscriptionDetail({ id }: { id: string }) {
       if (result.success) {
         if (result.chargeStatus === 'failed') sileo.warning({ title: result.message });
         else sileo.success({ title: result.message });
+        // A charge made here leaves a notice: the bell's count catches up once.
+        if (result.chargeStatus) void client.refetchQueries({ include: ['NotificationUnreadCount'] });
         setEditing(null);
       } else {
         sileo.error({ title: result.message });
@@ -302,7 +304,7 @@ export default function SubscriptionDetail({ id }: { id: string }) {
         ) : null}
       </section>
 
-      {summary.status === 'payment_failed' || (summary.pendingOrderNumber && detail.failedAttempts > 0) ? (
+      {summary.status === 'payment_failed' || (summary.pendingOrderNumber && (detail.failedAttempts > 0 || detail.lastFailureReason)) ? (
         <section role="alert" className="rounded-3xl border border-red-200 bg-red-50 p-4 text-sm text-red-900 dark:border-red-500/30 dark:bg-red-500/10 dark:text-red-200 sm:p-5">
           <p className="flex items-center gap-2 font-semibold">
             <HugeiconsIcon icon={Alert02Icon} size={18} aria-hidden="true" />

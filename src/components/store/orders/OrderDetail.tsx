@@ -345,7 +345,7 @@ export default function OrderDetail({
               href={Routes.store.subscription(order.subscription.id)}
               className="mt-1 inline-block text-sm font-semibold text-kadesh-700 hover:underline dark:text-kadesh-300"
             >
-              Pedido recurrente{order.subscription.petName ? ` de ${order.subscription.petName}` : ''}: {order.subscription.displayName}
+              {subscriptionLinkText(order.subscription)}
             </Link>
           ) : null}
         </div>
@@ -587,4 +587,15 @@ export default function OrderDetail({
       </div>
     </div>
   );
+}
+
+/**
+ * «Pedido recurrente», «… de Firulais» and, when the plan has a name of its own, «…: Croquetas».
+ * The backend's `displayName` falls back to «Para <mascota>» or «Pedido recurrente»: not repeated.
+ */
+function subscriptionLinkText(subscription: { displayName: string; petName: string | null }): string {
+  const base = `Pedido recurrente${subscription.petName ? ` de ${subscription.petName}` : ''}`;
+  const name = subscription.displayName.trim();
+  const fallback = name === 'Pedido recurrente' || (subscription.petName && name === `Para ${subscription.petName}`);
+  return name && !fallback ? `${base}: ${name}` : base;
 }

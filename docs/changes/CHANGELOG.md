@@ -15,6 +15,23 @@ Formato:
 
 ---
 
+## 2026-11-27 · feat: pedidos recurrentes y la tienda en la ficha de la mascota
+- Rama: feat/store-recurring-orders
+- Qué cambió y por qué: cualquier persona con sesión (con o sin mascotas) puede pedir que se le compren los mismos productos cada N semanas o meses. El pedido se crea y se cobra solo en cada fecha.
+  - Nueva vista «Pedidos recurrentes» en Mi cuenta (`/perfil?tab=recurrentes`): lista, detalle y alta.
+  - El alta pide productos (búsqueda en el servidor), mascota y nombre opcionales, frecuencia, primera fecha, dirección y tarjeta. La tarjeta se guarda con un SetupIntent de Stripe que se pide al pulsar «Agregar tarjeta».
+  - El detalle permite editar productos, frecuencia, fecha, dirección, nombre y mascota; también saltar la siguiente entrega, pausar, reanudar, cancelar, cambiar la tarjeta y aceptar precios que subieron. Si un cobro falló, muestra una alerta con «Cambiar tarjeta» y «Pagar ahora».
+  - La ficha de cada mascota activa muestra sus pedidos recurrentes y 8 productos de la tienda para su especie.
+  - La ficha del producto agrega «Comprar cada semana o cada mes» y el carrito «Recibir esto cada semana o cada mes».
+  - El detalle del pedido muestra el pedido recurrente que lo creó y el descuento por ser recurrente.
+  - Hay 5 avisos nuevos en la campana, con ícono y tono propios.
+  - Precio: se cobra el del día con el descuento de recurrente. Si sube más del tope (10 %), ese producto espera la confirmación de la persona.
+  - Cobros fallidos: 3 intentos, cada 2 días; luego el pedido se cancela y el pedido recurrente se pausa. Todo esto lo hace kadesh-back con un cron diario.
+  - Detrás de `NEXT_PUBLIC_STORE_SUBSCRIPTIONS_ENABLED` (con `STORE_SUBSCRIPTIONS_ENABLED` en kadesh-back). Las sugerencias de la ficha de la mascota solo dependen de la tienda.
+- Archivos: src/components/store/subscriptions/ (nueva), src/components/pets/PetDetail.tsx, src/components/profile/shell/profileNav.ts, src/app/(cuenta)/perfil/page.tsx, src/components/store/{ProductBuyBox.tsx,cart/CartPage.tsx,cart/cartStore.ts,orders/OrderDetail.tsx,fields.ts,types.ts,queries.ts,index.ts,README.md}, src/components/notifications/{constants.ts,inbox.ts,NotificationList.tsx}, src/core/routes.ts, CLAUDE.md
+- GraphQL: nuevas `MyStoreSubscriptions`, `MyStoreSubscription`, `StoreSubscriptionTerms`, `StoreSubscriptionQuote`, `StoreSubscriptionProducts`, `MyPetsForStore`, `StartStoreSubscriptionSetup`, `CreateMyStoreSubscription`, `UpdateMyStoreSubscription`, `PauseMyStoreSubscription`, `ResumeMyStoreSubscription`, `SkipMyStoreSubscriptionCycle`, `CancelMyStoreSubscription`, `AcceptMyStoreSubscriptionPrices`, `UpdateMyStoreSubscriptionPaymentMethod`. Modificadas: `StoreCartQuote` (`subscriptionDiscountCents`), `MyStoreOrders` (`subscriptionId`), `MyStoreOrder` (`subscriptionDiscountCents`, `subscription`).
+- Móvil: [prompt](../mobile-sync/2026-11-27-pedidos-recurrentes.md)
+
 ## 2026-11-25 · fix: header de escritorio sin «Mi perfil» repetido
 - Rama: feat/header-desktop
 - Qué cambió y por qué: con sesión, «Mi perfil» salía como enlace del menú y otra vez en el menú del avatar.

@@ -136,6 +136,20 @@ export const Routes = {
     /** «Pedidos» en el panel. */
     orders: '/perfil?tab=pedidos',
     order: (number: string): string => `/perfil?tab=pedidos&pedido=${encodeURIComponent(number)}`,
+    /** «Pedidos recurrentes» en el panel. */
+    subscriptions: '/perfil?tab=recurrentes',
+    subscription: (id: string): string => `/perfil?tab=recurrentes&recurrente=${encodeURIComponent(id)}`,
+    /**
+     * New recurring order. `petId` ties it to a pet; `variantId` starts it with that product;
+     * `fromCart` starts it with the lines of the cart.
+     */
+    newSubscription: (options: { petId?: string | null; variantId?: string | null; fromCart?: boolean } = {}): string => {
+      const params = new URLSearchParams({ tab: 'recurrentes', recurrente: 'nuevo' });
+      if (options.petId) params.set('mascota', options.petId);
+      if (options.variantId) params.set('variante', options.variantId);
+      if (options.fromCart) params.set('desde', 'carrito');
+      return `/perfil?${params.toString()}`;
+    },
   },
 
   // Espacios de rescate (rescatistas, refugios, hogares temporales, colectivos). Solo los verificados.

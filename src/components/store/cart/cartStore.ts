@@ -159,6 +159,10 @@ export const cart = {
     ensureLoaded();
     write(EMPTY, '');
   },
+  /** A copy of the lines right now (a recurring order starts from them). Empty on the server. */
+  items(): CartItem[] {
+    return snapshot().map((item) => ({ ...item }));
+  },
 };
 
 /** The lines of the cart. Empty on the server and on the first client render (no hydration mismatch). */

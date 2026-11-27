@@ -19,6 +19,7 @@ import {
 } from '@hugeicons/core-free-icons';
 import { Routes } from 'kadesh/core/routes';
 import { ConfirmModal } from 'kadesh/components/shared';
+import { PetStoreSection, STORE_NAV_ENABLED } from 'kadesh/components/store';
 import { useProfileMotion } from 'kadesh/components/profile/motion';
 import PetFormModal from './PetFormModal';
 import HealthRecordFormModal from './HealthRecordFormModal';
@@ -334,6 +335,13 @@ export default function PetDetail({
             onEdit={(item) => setReminder({ item })}
           />
         </motion.div>
+
+        {/* The store for this pet: products for its species and its recurring orders. */}
+        {isRescue || pet.status !== PET_STATUS.ACTIVE || !STORE_NAV_ENABLED ? null : (
+          <motion.div variants={motionPrefs.item} className="flex flex-col gap-4">
+            <PetStoreSection petId={pet.id} petName={pet.name} animalType={pet.animal_type?.name ?? null} />
+          </motion.div>
+        )}
 
         {isRescue ? null : (
           <motion.div variants={motionPrefs.item}>

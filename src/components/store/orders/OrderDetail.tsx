@@ -340,6 +340,14 @@ export default function OrderDetail({
           <p className="text-xs text-dash-muted">Pedido</p>
           <p className="text-xl font-semibold tabular-nums tracking-[-0.02em] text-dash-ink">{summary.number}</p>
           <p className="text-sm text-dash-muted">{formatStoreDate(summary.createdAt)}</p>
+          {order.subscription ? (
+            <Link
+              href={Routes.store.subscription(order.subscription.id)}
+              className="mt-1 inline-block text-sm font-semibold text-kadesh-700 hover:underline dark:text-kadesh-300"
+            >
+              Pedido recurrente{order.subscription.petName ? ` de ${order.subscription.petName}` : ''}: {order.subscription.displayName}
+            </Link>
+          ) : null}
         </div>
         <div className="flex flex-col items-end gap-1">
           <OrderStatusPill order={summary} />
@@ -484,6 +492,12 @@ export default function OrderDetail({
             <dt>Subtotal</dt>
             <dd className="tabular-nums">{formatPrice(order.subtotalCents)}</dd>
           </div>
+          {order.subscriptionDiscountCents > 0 ? (
+            <div className="flex justify-between gap-4">
+              <dt>Descuento por pedido recurrente</dt>
+              <dd className="shrink-0 tabular-nums">−{formatPrice(order.subscriptionDiscountCents)}</dd>
+            </div>
+          ) : null}
           {order.couponCode ? (
             <div className="flex justify-between gap-4">
               <dt className="min-w-0 [overflow-wrap:anywhere]">Cupón {order.couponCode}</dt>

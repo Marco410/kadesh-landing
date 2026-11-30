@@ -15,6 +15,19 @@ Formato:
 
 ---
 
+## 2026-11-30 · feat: página pública /eliminar-cuenta
+- Rama: develop (sin rama propia todavía)
+- Qué cambió y por qué: `https://pet.kadesh.com.mx/eliminar-cuenta` respondía 404 y Google Play la pide como «URL para borrar la cuenta». Es la parte 1 del prompt de móvil `2026-10-20-borrar-cuenta-y-moderacion`.
+  - Explica qué se borra (nombre, correo, teléfono, foto, contraseña, zona de alertas y notificaciones), qué se conserva (reportes y comentarios como «Usuario eliminado») y que no se puede deshacer.
+  - Con sesión: escribir `ELIMINAR` y «Eliminar mi cuenta para siempre» llama a `deleteMyAccount`. Con `success: true` avisa y cierra la sesión con `useLogout`; con `success: false` muestra el `message` del back (equipo de Kadesh, cuentas de Kadesh Negocios).
+  - Sin sesión: «Iniciar sesión» (`?redirect=/eliminar-cuenta`) o Contacto.
+  - Enlaces: pie de página (Legal), final de la pestaña Datos del perfil y sitemap.
+  - Carga: ninguna consulta al abrir; una mutación solo al confirmar.
+  - Falta la parte 2 del prompt (reportar y bloquear en comentarios).
+- Archivos: src/app/eliminar-cuenta/page.tsx (nuevo), src/components/account-deletion/* (nuevo), src/core/routes.ts, src/components/layout/Footer.tsx, src/components/profile/ProfileData.tsx, src/app/sitemap.ts
+- GraphQL: `DeleteMyAccount` (mutación nueva en la web; en kadesh-back solo existe en la rama `feat/pet-store-requirements`)
+- Móvil: no aplica (viene de móvil)
+
 ## 2026-11-27 · feat: pegar un enlace de Google Maps en el selector de ubicación
 - Rama: feat/store-recurring-orders
 - Qué cambió y por qué: la ubicación llega muchas veces como enlace de Google Maps por WhatsApp. El buscador del selector (nuevo reporte, «Lo vi», novedades de un caso) ahora lo acepta.

@@ -56,6 +56,7 @@ const FOOTER_COLUMNS = [
     links: [
       { label: "Términos y condiciones", href: Routes.terms },
       { label: "Privacidad", href: Routes.privacy },
+      { label: "Eliminar cuenta", href: Routes.deleteAccount },
       { label: "Contacto", href: Routes.contact },
     ],
   },

@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useTheme } from 'next-themes';
 import { HugeiconsIcon } from '@hugeicons/react';
-import { Cancel01Icon, Location01Icon, Search01Icon } from '@hugeicons/core-free-icons';
+import { Cancel01Icon, Link01Icon, Location01Icon, Search01Icon } from '@hugeicons/core-free-icons';
 import { sileo } from 'sileo';
 import {
   GEO_OPTIONS_FRESH,
@@ -30,6 +30,7 @@ import {
   type ParsedPlace,
   type SearchHit,
 } from 'kadesh/components/animals/nuevo/nominatimPlace';
+import { parseMapsLink } from 'kadesh/components/animals/nuevo/mapsLink';
 
 interface LocationPickerProps {
   lat: string;
@@ -58,6 +59,8 @@ const PIN_ZOOM = 15;
 const DEFAULT_ZOOM = 12;
 const EMPTY_SEARCH =
   'No encontramos esa colonia. Busca una calle cercana o toca el mapa para poner el pin.';
+const LINK_WITHOUT_POINT =
+  'Ese enlace no trae el punto. En Google Maps abre el lugar, copia el enlace de la barra del navegador (el largo, con «@» o con números) y pégalo aquí.';
 
 export default function LocationPicker({
   lat,
@@ -85,6 +88,8 @@ export default function LocationPicker({
   const [suggestions, setSuggestions] = useState<SearchHit[]>([]);
   const [showSuggestions, setShowSuggestions] = useState(false);
   const [searchMiss, setSearchMiss] = useState(false);
+  /** What happened with a pasted link, said next to the buttons (a toast lands outside the sheet). */
+  const [linkNote, setLinkNote] = useState<{ tone: 'ok' | 'help'; text: string } | null>(null);
   const [localAddress, setLocalAddress] = useState(address);
   const [localCity, setLocalCity] = useState(city);
   const [localState, setLocalState] = useState(state);
@@ -287,7 +292,8 @@ export default function LocationPicker({
   useEffect(() => {
     if (searchTimerRef.current) clearTimeout(searchTimerRef.current);
     const query = locationQuery.trim();
-    if (query.length < 3) {
+    // A Google Maps link or "lat, lng" is read here, never sent to the place search.
+    if (query.length < 3 || parseMapsLink(query).kind !== 'none') {
       setSuggestions([]);
       setSearchMiss(false);
       return;
@@ -324,9 +330,86 @@ export default function LocationPicker({
     [applyAddress, updateMarker]
   );
 
+  const shortLinkRequestRef = useRef(0);
+
+  const applyLinkPoint = useCallback(
+    (pointLat: number, pointLng: number) => {
+      setLinkNote({ tone: 'ok', text: 'Pusimos el pin donde marca el enlace. Arrástralo si hay que afinar.' });
+      setSuggestions([]);
+      setShowSuggestions(false);
+      setSearchMiss(false);
+      setLocationQuery('');
+      onLocationChangeRef.current(pointLat.toString(), pointLng.toString());
+      updateMarker(pointLat, pointLng);
+      const map = mapRef.current;
+      if (isMapAlive(map)) map.setView([pointLat, pointLng], PIN_ZOOM);
+      void doReverseGeocode(pointLat, pointLng);
+      searchInputRef.current?.blur();
+      mapFrameRef.current?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    },
+    [doReverseGeocode, updateMarker]
+  );
+
+  /** A short link (maps.app.goo.gl): the worker follows its redirect (`/api/maps-link`). */
+  const resolveShortLink = useCallback(
+    async (url: string) => {
+      const requestId = ++shortLinkRequestRef.current;
+      setLinkNote({ tone: 'help', text: 'Buscando el punto del enlace…' });
+      setSuggestions([]);
+      setShowSuggestions(false);
+      try {
+        const res = await fetch(`/api/maps-link?url=${encodeURIComponent(url)}`);
+        const body = (await res.json()) as { lat: number | null; lng: number | null; query: string | null };
+        if (requestId !== shortLinkRequestRef.current) return;
+        if (typeof body.lat === 'number' && typeof body.lng === 'number') {
+          applyLinkPoint(body.lat, body.lng);
+          return;
+        }
+        if (body.query) {
+          // No coordinates, but the place has a name: search it like it had been typed.
+          setLocationQuery(body.query);
+          setLinkNote({ tone: 'help', text: 'El enlace no trae el punto exacto. Elige el lugar en la lista o toca el mapa.' });
+          searchInputRef.current?.focus();
+          return;
+        }
+        setLinkNote({ tone: 'help', text: LINK_WITHOUT_POINT });
+      } catch {
+        if (requestId === shortLinkRequestRef.current) {
+          setLinkNote({ tone: 'help', text: 'No pudimos abrir ese enlace. Busca la calle o toca el mapa.' });
+        }
+      }
+    },
+    [applyLinkPoint]
+  );
+
+  /** A Google Maps link (or "lat, lng") pasted in the search: the pin goes there and the address is looked up. */
+  const applyLinkText = useCallback(
+    (text: string): boolean => {
+      const parsed = parseMapsLink(text);
+      if (parsed.kind === 'none') {
+        setLinkNote(null);
+        return false;
+      }
+      if (parsed.kind === 'short_link') {
+        void resolveShortLink(parsed.url);
+        return true;
+      }
+      if (parsed.kind === 'no_coordinates') {
+        setLinkNote({ tone: 'help', text: LINK_WITHOUT_POINT });
+        setSuggestions([]);
+        setShowSuggestions(false);
+        return true;
+      }
+      applyLinkPoint(parsed.point.lat, parsed.point.lng);
+      return true;
+    },
+    [applyLinkPoint, resolveShortLink]
+  );
+
   const handleSearchLocation = useCallback(async () => {
     const query = locationQuery.trim();
     if (!query) return;
+    if (applyLinkText(query)) return;
     try {
       const hits = await searchNominatim(query, biasRef.current);
       setSuggestions(hits);
@@ -337,7 +420,35 @@ export default function LocationPicker({
     } catch {
       sileo.error({ title: 'No se pudo buscar la ubicación' });
     }
-  }, [applyHit, locationQuery]);
+  }, [applyHit, applyLinkText, locationQuery]);
+
+  /**
+   * «Pegar enlace de Google Maps»: reads what was copied (the browser may ask first). Where the
+   * clipboard cannot be read, the search box gets the focus so the person pastes there.
+   */
+  const handlePasteLink = useCallback(async () => {
+    const focusSearch = (text: string) => {
+      setLinkNote({ tone: 'help', text });
+      searchInputRef.current?.focus();
+    };
+    let copied = '';
+    try {
+      copied = (await navigator.clipboard?.readText?.()) ?? '';
+    } catch {
+      focusSearch('Tu navegador no nos deja leer lo que copiaste. Mantén presionado el buscador de abajo y elige «Pegar».');
+      return;
+    }
+    if (!copied.trim()) {
+      focusSearch('Copia el enlace en Google Maps (Compartir → Copiar enlace) y vuelve a intentarlo.');
+      return;
+    }
+    if (parseMapsLink(copied).kind === 'none') {
+      focusSearch('Lo que copiaste no es un enlace de Google Maps.');
+      return;
+    }
+    setLocationQuery(copied.trim());
+    applyLinkText(copied);
+  }, [applyLinkText]);
 
   const handleUseCurrentLocation = useCallback(() => {
     if (!isGeolocationAvailable()) {
@@ -371,24 +482,49 @@ export default function LocationPicker({
           Ubicación <span className="text-red-600">*</span>
         </label>
         <p className="mt-1 text-xs text-[#5a5a5a] dark:text-[#9aa3b2]">
-          Usa tu posición, busca una calle o toca el mapa.
+          Usa tu posición, busca una calle, pega un enlace de Google Maps o toca el mapa.
         </p>
       </div>
 
-      <button
-        type="button"
-        onClick={handleUseCurrentLocation}
-        disabled={isLoadingLocation || (!ready && !unavailable)}
-        className="inline-flex min-h-12 w-full items-center justify-center gap-2 rounded-xl bg-kadesh px-4 text-base font-semibold text-white transition-colors hover:bg-kadesh-600 disabled:cursor-not-allowed disabled:opacity-50 sm:min-h-11 sm:w-auto sm:rounded-full sm:text-sm"
-      >
-        <HugeiconsIcon
-          icon={Location01Icon}
-          size={18}
-          className={isLoadingLocation ? 'animate-pulse text-white' : 'text-white'}
-          strokeWidth={1.5}
-        />
-        {isLoadingLocation ? 'Buscando…' : 'Usar mi ubicación actual'}
-      </button>
+      <div className="flex flex-col gap-2 sm:flex-row sm:flex-wrap">
+        <button
+          type="button"
+          onClick={handleUseCurrentLocation}
+          disabled={isLoadingLocation || (!ready && !unavailable)}
+          className="inline-flex min-h-12 w-full items-center justify-center gap-2 rounded-xl bg-kadesh px-4 text-base font-semibold text-white transition-colors hover:bg-kadesh-600 disabled:cursor-not-allowed disabled:opacity-50 sm:min-h-11 sm:w-auto sm:rounded-full sm:text-sm"
+        >
+          <HugeiconsIcon
+            icon={Location01Icon}
+            size={18}
+            className={isLoadingLocation ? 'animate-pulse text-white' : 'text-white'}
+            strokeWidth={1.5}
+          />
+          {isLoadingLocation ? 'Buscando…' : 'Usar mi ubicación actual'}
+        </button>
+
+        <button
+          type="button"
+          onClick={() => void handlePasteLink()}
+          className="inline-flex min-h-12 w-full items-center justify-center gap-2 rounded-xl border border-kadesh/40 px-4 text-base font-semibold text-kadesh-700 transition-colors hover:bg-kadesh-50 sm:min-h-11 sm:w-auto sm:rounded-full sm:text-sm dark:border-kadesh/50 dark:text-kadesh-300 dark:hover:bg-kadesh/15"
+        >
+          <HugeiconsIcon icon={Link01Icon} size={18} strokeWidth={1.5} aria-hidden="true" />
+          Pegar enlace de Google Maps
+        </button>
+      </div>
+
+      <p role="status" aria-live="polite" className={linkNote ? '' : 'sr-only'}>
+        {linkNote ? (
+          <span
+            className={`block rounded-xl px-3 py-2 text-sm font-medium ${
+              linkNote.tone === 'ok'
+                ? 'bg-emerald-50 text-emerald-800 dark:bg-emerald-500/15 dark:text-emerald-200'
+                : 'bg-amber-50 text-amber-900 dark:bg-amber-500/15 dark:text-amber-100'
+            }`}
+          >
+            {linkNote.text}
+          </span>
+        ) : null}
+      </p>
 
       <div className="relative">
         <HugeiconsIcon
@@ -408,6 +544,10 @@ export default function LocationPicker({
           onChange={(e) => {
             setLocationQuery(e.target.value);
             setSearchMiss(false);
+            setLinkNote(null);
+            // A pasted link arrives whole: read it right away. Typed "lat, lng" waits for Enter,
+            // or the pin would jump while the numbers are still being written.
+            if (/^\s*(https?:\/\/|www\.|maps\.)/i.test(e.target.value)) applyLinkText(e.target.value);
           }}
           onFocus={() => {
             if (suggestions.length > 0) setShowSuggestions(true);
@@ -416,6 +556,7 @@ export default function LocationPicker({
           onKeyDown={(e) => {
             if (e.key === 'Enter') {
               e.preventDefault();
+              if (applyLinkText(locationQuery)) return;
               if (suggestions[0]) {
                 applyHit(suggestions[0]);
                 return;
@@ -424,7 +565,7 @@ export default function LocationPicker({
             }
           }}
           className={`${inputClassName} pl-10 pr-11 [&::-webkit-search-cancel-button]:appearance-none`}
-          placeholder="Busca colonia, parque o calle"
+          placeholder="Busca colonia, calle o pega un enlace"
         />
         {locationQuery && (
           <button
@@ -435,6 +576,7 @@ export default function LocationPicker({
               setLocationQuery('');
               setSuggestions([]);
               setShowSuggestions(false);
+              setLinkNote(null);
               searchInputRef.current?.focus();
             }}
             className="absolute right-1 top-1/2 flex h-10 w-10 -translate-y-1/2 items-center justify-center rounded-full text-[#5a5a5a] hover:bg-kadesh-50 dark:text-[#9aa3b2] dark:hover:bg-kadesh/15"
@@ -459,7 +601,7 @@ export default function LocationPicker({
             ))}
           </div>
         )}
-        {searchMiss && locationQuery.trim().length >= 3 && (
+        {searchMiss && !linkNote && locationQuery.trim().length >= 3 && (
           <p className="mt-2 text-sm text-[#5a5a5a] dark:text-[#9aa3b2]">{EMPTY_SEARCH}</p>
         )}
       </div>

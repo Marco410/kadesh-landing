@@ -15,6 +15,21 @@ Formato:
 
 ---
 
+## 2026-11-27 · feat: pegar un enlace de Google Maps en el selector de ubicación
+- Rama: feat/store-recurring-orders
+- Qué cambió y por qué: la ubicación llega muchas veces como enlace de Google Maps por WhatsApp. El buscador del selector (nuevo reporte, «Lo vi», novedades de un caso) ahora lo acepta.
+  - Al pegar el enlace pone el pin, centra el mapa y llena la dirección.
+  - Usa el lugar marcado (`!3d…!4d…`) antes que el centro de la vista (`@…`). También lee `/maps/search/lat,lng`, `?q=lat,lng` y coordenadas escritas a mano (estas, con Enter).
+  - Los enlaces cortos (`maps.app.goo.gl/…`, `goo.gl/maps/…`), que son los que comparte el celular, los resuelve la ruta nueva `/api/maps-link`.
+    - La sigue el worker, porque el navegador no puede leer la redirección por CORS.
+    - Solo acepta esos dominios y luego `google.*`, hasta 4 saltos y 5 s, sin descargar la página. El navegador guarda la respuesta un día.
+    - Si el enlace largo no trae coordenadas pero sí el nombre del lugar, el buscador lo busca y pide elegirlo de la lista.
+  - Ni los enlaces ni las coordenadas se mandan a Nominatim.
+  - Para que se note en el celular (donde el placeholder se corta), hay un botón «Pegar enlace de Google Maps» bajo «Usar mi ubicación actual». Lee el portapapeles; si el navegador no lo deja, enfoca el buscador y dice cómo pegar. El placeholder queda corto: «Busca colonia, calle o pega un enlace». Lo que pasó con el enlace (pin puesto, enlace sin punto, portapapeles bloqueado) se dice bajo los botones, dentro del selector, no en un toast que en el modal quedaba fuera de la vista.
+- Archivos: src/components/animals/nuevo/mapsLink.ts (nuevo), src/components/animals/nuevo/LocationPicker.tsx, src/app/api/maps-link/route.ts (nuevo)
+- GraphQL: ninguna
+- Móvil: [prompt](../mobile-sync/2026-11-27-enlace-google-maps-en-ubicacion.md)
+
 ## 2026-11-27 · fix: pedidos recurrentes, arreglos tras la prueba en Chrome
 - Rama: feat/store-recurring-orders
 - Qué cambió y por qué:

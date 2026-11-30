@@ -14,6 +14,7 @@ import {
   Link04Icon,
   Notification03Icon,
   NotificationOff01Icon,
+  RepeatIcon,
   SearchVisualIcon,
   UserCheck01Icon,
 } from '@hugeicons/core-free-icons';
@@ -25,6 +26,7 @@ import {
   ANIMAL_REPORT_NOTIFICATION_TYPE as REPORT_TYPE,
   EVENT_NOTIFICATION_TYPE as EVENT_TYPE,
   RESCUE_NOTIFICATION_TYPE as RESCUE_TYPE,
+  STORE_SUBSCRIPTION_NOTIFICATION_TYPE as SUBSCRIPTION_TYPE,
   NOTIFICATION_TONE_COLOR,
 } from './constants';
 import {
@@ -63,6 +65,9 @@ const TYPE_ICON: Record<string, typeof Notification03Icon> = {
   [RESCUE_TYPE.APPLICATION_RECEIVED]: CharityIcon,
   [RESCUE_TYPE.APPLICATION_UPDATED]: CharityIcon,
   [RESCUE_TYPE.TRANSFER_REDEEMED]: CharityIcon,
+  [SUBSCRIPTION_TYPE.UPCOMING]: RepeatIcon,
+  [SUBSCRIPTION_TYPE.ITEM_UNAVAILABLE]: RepeatIcon,
+  [SUBSCRIPTION_TYPE.PRICE_CHANGED]: RepeatIcon,
 };
 
 interface NotificationListProps {

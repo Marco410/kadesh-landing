@@ -65,6 +65,7 @@ export const STORE_QUOTE_FIELDS = `
   couponApplied
   couponDiscountCents
   couponMessage
+  subscriptionDiscountCents
   currency
   freeShippingMinCents
   missingForFreeShippingCents
@@ -113,4 +114,5 @@ export const STORE_ORDER_SUMMARY_FIELDS = `
   firstItemName
   coverUrl
   expiresAt
+  subscriptionId
 `;

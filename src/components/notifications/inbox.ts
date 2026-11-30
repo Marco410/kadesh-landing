@@ -4,6 +4,7 @@ import {
   EVENT_NOTIFICATION_TYPE,
   NEARBY_ANIMAL_TYPE,
   RESCUE_NOTIFICATION_TYPE,
+  STORE_SUBSCRIPTION_NOTIFICATION_TYPE,
 } from './constants';
 import type { AppNotification, NotificationGroup, NotificationTone } from './types';
 
@@ -52,6 +53,12 @@ export function notificationTone(notification: AppNotification): NotificationTon
   if (notification.type === RESCUE_NOTIFICATION_TYPE.TRANSFER_REDEEMED) return 'found';
   if (notification.type === RESCUE_NOTIFICATION_TYPE.REJECTED) return 'lost';
   if (notification.type === EVENT_NOTIFICATION_TYPE.CANCELLED || notification.type === EVENT_NOTIFICATION_TYPE.REJECTED) {
+    return 'lost';
+  }
+  if (
+    notification.type === STORE_SUBSCRIPTION_NOTIFICATION_TYPE.PAYMENT_FAILED ||
+    notification.type === STORE_SUBSCRIPTION_NOTIFICATION_TYPE.PAUSED
+  ) {
     return 'lost';
   }
   if (notification.type !== NEARBY_ANIMAL_TYPE) return 'brand';

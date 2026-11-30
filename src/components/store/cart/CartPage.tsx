@@ -6,6 +6,7 @@ import { Add01Icon, Delete02Icon, MinusSignIcon, ShoppingBag01Icon } from '@huge
 import { Footer, Navigation } from 'kadesh/components/layout';
 import { Bone } from 'kadesh/components/ui/skeleton';
 import { Routes } from 'kadesh/core/routes';
+import { STORE_SUBSCRIPTIONS_ENABLED } from '../subscriptions/constants';
 import { formatPrice } from '../format';
 import type { CartLine } from '../types';
 import { cart } from './cartStore';
@@ -177,6 +178,14 @@ export default function CartPage() {
                   {loading ? 'Calculando…' : 'Continuar a pagar'}
                 </span>
               )}
+              {STORE_SUBSCRIPTIONS_ENABLED && quote.canCheckout ? (
+                <Link
+                  href={Routes.store.newSubscription({ fromCart: true })}
+                  className="text-center text-sm font-semibold text-kadesh-700 hover:underline dark:text-kadesh-300"
+                >
+                  Recibir esto cada semana o cada mes
+                </Link>
+              ) : null}
               <Link href={Routes.store.index} className="text-center text-sm font-semibold text-kadesh-700 hover:underline dark:text-kadesh-300">
                 Seguir comprando
               </Link>

@@ -132,6 +132,8 @@ export type StoreFilters = {
 /** `StoreCatalogInput` of the API. */
 export type StoreCatalogInput = {
   search?: string | null;
+  /** Species (`AnimalType.name`: dog, cat…). */
+  animalType?: string | null;
   categorySlug?: string | null;
   brandSlug?: string | null;
   seller?: string | null;
@@ -183,6 +185,8 @@ export type CartQuote = {
   couponDiscountCents: number;
   /** Why it applied or why it did not, ready to show. */
   couponMessage: string | null;
+  /** Quoted as a recurring order: its discount. 0 otherwise. */
+  subscriptionDiscountCents: number;
   currency: string;
   /** 0 = shipping is never free. */
   freeShippingMinCents: number;
@@ -272,6 +276,8 @@ export type StoreOrderSummary = {
   firstItemName: string | null;
   coverUrl: string | null;
   expiresAt: string | null;
+  /** Created by a recurring order. */
+  subscriptionId: string | null;
 };
 
 export type StoreOrderLine = {
@@ -304,6 +310,10 @@ export type StoreOrderDetail = {
   shippingCents: number;
   couponCode: string | null;
   couponDiscountCents: number;
+  /** Discount for being a recurring order. */
+  subscriptionDiscountCents: number;
+  /** The recurring order that created it. */
+  subscription: { id: string; displayName: string; petName: string | null } | null;
   customerNote: string | null;
   cancelReason: string | null;
   address: StoreAddress;

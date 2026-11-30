@@ -13,6 +13,7 @@ import {
   Notification03Icon,
   PackageIcon,
   RadarIcon,
+  RepeatIcon,
   ShoppingBag01Icon,
   Stethoscope02Icon,
   UserCircleIcon,
@@ -21,6 +22,7 @@ import type { IconSvgElement } from "@hugeicons/react";
 import type { AppNavGroup } from "kadesh/components/app-shell";
 import { PAW_ICON } from "kadesh/components/paws/constants";
 import { STORE_NAV_ENABLED } from "kadesh/components/store/constants";
+import { STORE_SUBSCRIPTIONS_ENABLED } from "kadesh/components/store/subscriptions/constants";
 import { Routes } from "kadesh/core/routes";
 
 /**
@@ -37,6 +39,7 @@ export const PROFILE_TAB_KEYS = [
   "profile",
   "paws",
   "pedidos",
+  "recurrentes",
   "deseos",
   "pets",
   "posts",
@@ -104,6 +107,13 @@ export const PROFILE_VIEWS: Record<ProfileViewKey, ViewConfig> = {
     group: "cuenta",
     href: Routes.store.orders,
     description: "Lo que compraste en la tienda: en qué va cada pedido, su guía y cómo pagarlo.",
+  },
+  recurrentes: {
+    label: "Pedidos recurrentes",
+    icon: RepeatIcon,
+    group: "cuenta",
+    href: Routes.store.subscriptions,
+    description: "Lo que compras seguido, pedido y cobrado solo cada semana o cada mes. Te avisamos antes de cada pedido.",
   },
   deseos: {
     label: "Lista de deseos",
@@ -186,7 +196,19 @@ export const PROFILE_VIEWS: Record<ProfileViewKey, ViewConfig> = {
 
 const GROUP_ORDER: Array<[GroupId, ProfileViewKey[]]> = [
   // Orders and the wishlist only show once the store is open.
-  ["cuenta", ["inicio", "profile", "paws", ...(STORE_NAV_ENABLED ? (["pedidos", "deseos"] as const) : []), "notifications", "alerts"]],
+  [
+    "cuenta",
+    [
+      "inicio",
+      "profile",
+      "paws",
+      ...(STORE_NAV_ENABLED ? (["pedidos"] as const) : []),
+      ...(STORE_SUBSCRIPTIONS_ENABLED ? (["recurrentes"] as const) : []),
+      ...(STORE_NAV_ENABLED ? (["deseos"] as const) : []),
+      "notifications",
+      "alerts",
+    ],
+  ],
   ["animales", ["pets", "appointments", "animals", "adopciones"]],
   ["publicaciones", ["events", "posts"]],
   ["rescate", ["rescate"]],

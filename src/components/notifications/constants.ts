@@ -17,6 +17,20 @@ export const MAX_DAILY_ALERTS = 5;
 
 export const NEARBY_ANIMAL_TYPE = 'animal.nearby';
 
+/** Avisos de los pedidos recurrentes de la tienda (kadesh-back `models/Notification/constants.ts`). */
+export const STORE_SUBSCRIPTION_NOTIFICATION_TYPE = {
+  /** El siguiente pedido se crea en unos días: puedes editarlo o saltarlo. */
+  UPCOMING: 'store.subscription_upcoming',
+  /** No se pudo cobrar el pedido del ciclo: queda pendiente y se reintenta. */
+  PAYMENT_FAILED: 'store.subscription_payment_failed',
+  /** Fallaron todos los intentos: el pedido se canceló y el pedido recurrente se pausó. */
+  PAUSED: 'store.subscription_paused',
+  /** Esta vez no había nada disponible para enviar. */
+  ITEM_UNAVAILABLE: 'store.subscription_item_unavailable',
+  /** Un precio subió más del tope: ese producto espera tu confirmación. */
+  PRICE_CHANGED: 'store.subscription_price_changed',
+} as const;
+
 /** Avisos de un reporte (kadesh-back `models/Notification/constants.ts`). */
 export const ANIMAL_REPORT_NOTIFICATION_TYPE = {
   COMMENTED: 'animal.commented',

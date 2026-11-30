@@ -15,6 +15,51 @@ Formato:
 
 ---
 
+## 2026-11-27 · feat: pegar un enlace de Google Maps en el selector de ubicación
+- Rama: feat/store-recurring-orders
+- Qué cambió y por qué: la ubicación llega muchas veces como enlace de Google Maps por WhatsApp. El buscador del selector (nuevo reporte, «Lo vi», novedades de un caso) ahora lo acepta.
+  - Al pegar el enlace pone el pin, centra el mapa y llena la dirección.
+  - Usa el lugar marcado (`!3d…!4d…`) antes que el centro de la vista (`@…`). También lee `/maps/search/lat,lng`, `?q=lat,lng` y coordenadas escritas a mano (estas, con Enter).
+  - Los enlaces cortos (`maps.app.goo.gl/…`, `goo.gl/maps/…`), que son los que comparte el celular, los resuelve la ruta nueva `/api/maps-link`.
+    - La sigue el worker, porque el navegador no puede leer la redirección por CORS.
+    - Solo acepta esos dominios y luego `google.*`, hasta 4 saltos y 5 s, sin descargar la página. El navegador guarda la respuesta un día.
+    - Si el enlace largo no trae coordenadas pero sí el nombre del lugar, el buscador lo busca y pide elegirlo de la lista.
+  - Ni los enlaces ni las coordenadas se mandan a Nominatim.
+  - Para que se note en el celular (donde el placeholder se corta), hay un botón «Pegar enlace de Google Maps» bajo «Usar mi ubicación actual». Lee el portapapeles; si el navegador no lo deja, enfoca el buscador y dice cómo pegar. El placeholder queda corto: «Busca colonia, calle o pega un enlace». Lo que pasó con el enlace (pin puesto, enlace sin punto, portapapeles bloqueado) se dice bajo los botones, dentro del selector, no en un toast que en el modal quedaba fuera de la vista.
+- Archivos: src/components/animals/nuevo/mapsLink.ts (nuevo), src/components/animals/nuevo/LocationPicker.tsx, src/app/api/maps-link/route.ts (nuevo)
+- GraphQL: ninguna
+- Móvil: [prompt](../mobile-sync/2026-11-27-enlace-google-maps-en-ubicacion.md)
+
+## 2026-11-27 · fix: pedidos recurrentes, arreglos tras la prueba en Chrome
+- Rama: feat/store-recurring-orders
+- Qué cambió y por qué:
+  - «Cambiar tarjeta» con un pedido pendiente respondía «No pudimos cambiar tu tarjeta» y no cobraba. El error estaba en kadesh-back: repetía la llave de idempotencia de Stripe. Ahora cobra y paga el pedido.
+  - Si guardar la tarjeta falla después de confirmarla en Stripe, el reintento usa el mismo SetupIntent y no lo confirma otra vez; antes Stripe respondía «error de procesamiento».
+  - La alerta de pago y «Revisa tu pago» siguen visibles mientras el pedido del ciclo siga sin pagar, aunque se cambie la tarjeta.
+  - El enlace del pedido ya no dice «Pedido recurrente: Pedido recurrente» cuando el plan no tiene nombre.
+  - Tras un cobro desde la pantalla (alta con fecha de hoy o cambio de tarjeta), la campana vuelve a pedir su contador una vez. Si el alta usó una dirección nueva, se borra de la caché la lista de direcciones, porque kadesh-back ya la guarda.
+  - «Cancelar» del alta mide 44 px de alto.
+- Archivos: src/components/store/subscriptions/{CardSetupForm.tsx,SubscriptionBuilder.tsx,SubscriptionDetail.tsx}, src/components/store/orders/OrderDetail.tsx
+- GraphQL: ninguna (cambia el comportamiento de `updateMyStoreSubscriptionPaymentMethod` y `createMyStoreSubscription` en kadesh-back)
+- Móvil: [prompt](../mobile-sync/2026-11-27-pedidos-recurrentes.md) (actualizado: alerta de pago y reintento del SetupIntent)
+
+## 2026-11-27 · feat: pedidos recurrentes y la tienda en la ficha de la mascota
+- Rama: feat/store-recurring-orders
+- Qué cambió y por qué: cualquier persona con sesión (con o sin mascotas) puede pedir que se le compren los mismos productos cada N semanas o meses. El pedido se crea y se cobra solo en cada fecha.
+  - Nueva vista «Pedidos recurrentes» en Mi cuenta (`/perfil?tab=recurrentes`): lista, detalle y alta.
+  - El alta pide productos (búsqueda en el servidor), mascota y nombre opcionales, frecuencia, primera fecha, dirección y tarjeta. La tarjeta se guarda con un SetupIntent de Stripe que se pide al pulsar «Agregar tarjeta».
+  - El detalle permite editar productos, frecuencia, fecha, dirección, nombre y mascota; también saltar la siguiente entrega, pausar, reanudar, cancelar, cambiar la tarjeta y aceptar precios que subieron. Si un cobro falló, muestra una alerta con «Cambiar tarjeta» y «Pagar ahora».
+  - La ficha de cada mascota activa muestra sus pedidos recurrentes y 8 productos de la tienda para su especie.
+  - La ficha del producto agrega «Comprar cada semana o cada mes» y el carrito «Recibir esto cada semana o cada mes».
+  - El detalle del pedido muestra el pedido recurrente que lo creó y el descuento por ser recurrente.
+  - Hay 5 avisos nuevos en la campana, con ícono y tono propios.
+  - Precio: se cobra el del día con el descuento de recurrente. Si sube más del tope (10 %), ese producto espera la confirmación de la persona.
+  - Cobros fallidos: 3 intentos, cada 2 días; luego el pedido se cancela y el pedido recurrente se pausa. Todo esto lo hace kadesh-back con un cron diario.
+  - Detrás de `NEXT_PUBLIC_STORE_SUBSCRIPTIONS_ENABLED` (con `STORE_SUBSCRIPTIONS_ENABLED` en kadesh-back). Las sugerencias de la ficha de la mascota solo dependen de la tienda.
+- Archivos: src/components/store/subscriptions/ (nueva), src/components/pets/PetDetail.tsx, src/components/profile/shell/profileNav.ts, src/app/(cuenta)/perfil/page.tsx, src/components/store/{ProductBuyBox.tsx,cart/CartPage.tsx,cart/cartStore.ts,orders/OrderDetail.tsx,fields.ts,types.ts,queries.ts,index.ts,README.md}, src/components/notifications/{constants.ts,inbox.ts,NotificationList.tsx}, src/core/routes.ts, CLAUDE.md
+- GraphQL: nuevas `MyStoreSubscriptions`, `MyStoreSubscription`, `StoreSubscriptionTerms`, `StoreSubscriptionQuote`, `StoreSubscriptionProducts`, `MyPetsForStore`, `StartStoreSubscriptionSetup`, `CreateMyStoreSubscription`, `UpdateMyStoreSubscription`, `PauseMyStoreSubscription`, `ResumeMyStoreSubscription`, `SkipMyStoreSubscriptionCycle`, `CancelMyStoreSubscription`, `AcceptMyStoreSubscriptionPrices`, `UpdateMyStoreSubscriptionPaymentMethod`. Modificadas: `StoreCartQuote` (`subscriptionDiscountCents`), `MyStoreOrders` (`subscriptionId`), `MyStoreOrder` (`subscriptionDiscountCents`, `subscription`).
+- Móvil: [prompt](../mobile-sync/2026-11-27-pedidos-recurrentes.md)
+
 ## 2026-11-26 · fix(seo): fichas de animal sin noindex por fallas del back, login con canonical y sitemap limpio
 - Rama: fix/seo-indexing
 - Qué cambió y por qué: Search Console marcó 144 duplicadas, 84 noindex, 2 bloqueadas y 1 error 5xx en pet.kadesh.com.mx.

@@ -3,7 +3,7 @@
 import { useState } from 'react';
 import Link from 'next/link';
 import { HugeiconsIcon } from '@hugeicons/react';
-import { Add01Icon, LinkSquare02Icon, MinusSignIcon, ShoppingBag01Icon } from '@hugeicons/core-free-icons';
+import { Add01Icon, LinkSquare02Icon, MinusSignIcon, RepeatIcon, ShoppingBag01Icon } from '@hugeicons/core-free-icons';
 import { sileo } from 'sileo';
 import { Routes } from 'kadesh/core/routes';
 import { cn } from 'kadesh/utils/cn';
@@ -11,6 +11,7 @@ import { cart, useCart } from './cart/cartStore';
 import { STORE_CART_MAX_QUANTITY } from './constants';
 import { discountPercent, formatPrice, formatStoreDate } from './format';
 import { StoreWishlistButton } from './StoreWishlist';
+import { STORE_SUBSCRIPTIONS_ENABLED } from './subscriptions/constants';
 import type { StoreItem, StoreVariant } from './types';
 
 /**
@@ -170,6 +171,17 @@ export default function ProductBuyBox({ item, variants }: { item: StoreItem; var
         ) : null}
         <StoreWishlistButton productId={item.id} productName={item.name} variant="button" />
       </div>
+
+      {STORE_SUBSCRIPTIONS_ENABLED && !affiliate && variant ? (
+        <Link
+          href={Routes.store.newSubscription({ variantId: variant.id })}
+          className="inline-flex min-h-11 items-center gap-2 self-start text-sm font-semibold text-kadesh-700 hover:underline dark:text-kadesh-300"
+        >
+          <HugeiconsIcon icon={RepeatIcon} size={18} aria-hidden="true" />
+          Comprar cada semana o cada mes
+          <span className="sr-only"> (pedido recurrente{variant.title ? ` de ${variant.title}` : ''})</span>
+        </Link>
+      ) : null}
 
       {affiliate ? null : (
         <p className="text-sm text-[#5a5a5a] dark:text-[#9aa3b2]">

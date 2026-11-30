@@ -162,8 +162,8 @@ export const PLACE_STORE_ORDER_MUTATION = gql`
 export type MyStoreOrdersResponse = { myStoreOrders: { total: number; items: StoreOrderSummary[] } };
 
 export const MY_STORE_ORDERS_QUERY = gql`
-  query MyStoreOrders($take: Int, $skip: Int) {
-    myStoreOrders(take: $take, skip: $skip) {
+  query MyStoreOrders($take: Int, $skip: Int, $subscriptionId: ID) {
+    myStoreOrders(take: $take, skip: $skip, subscriptionId: $subscriptionId) {
       total
       items {
         ${STORE_ORDER_SUMMARY_FIELDS}
@@ -184,6 +184,12 @@ export const MY_STORE_ORDER_QUERY = gql`
       shippingCents
       couponCode
       couponDiscountCents
+      subscriptionDiscountCents
+      subscription {
+        id
+        displayName
+        petName
+      }
       customerNote
       cancelReason
       address {

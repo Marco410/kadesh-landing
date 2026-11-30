@@ -20,6 +20,8 @@ Dos interruptores, los dos apagados por defecto:
 
 Para cobrar con tarjeta hace falta `NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY` (la misma cuenta de Stripe que el back).
 
+Los pedidos recurrentes tienen su par de interruptores, encima de los de la tienda: `STORE_SUBSCRIPTIONS_ENABLED=true` en kadesh-back y `NEXT_PUBLIC_STORE_SUBSCRIPTIONS_ENABLED=true` aquí (muestra «Pedidos recurrentes» en Mi cuenta, el bloque de la ficha de la mascota, «Comprar cada semana o cada mes» en la ficha del producto y «Recibir esto cada semana o cada mes» en el carrito). Las sugerencias de productos en la ficha de la mascota solo dependen de la tienda.
+
 Enciende primero el back, revisa `/tienda` y luego el del menú.
 
 ## Piezas
@@ -38,6 +40,8 @@ Enciende primero el back, revisa `/tienda` y luego el del menú.
 | Carrito | `cart/cartStore.ts` (en `localStorage`; también guarda el código del cupón), `cart/useCartQuote.ts` (cotización del servidor), `cart/CartPage.tsx`, `cart/CartSummary.tsx`, `cart/CouponField.tsx` (campo del cupón, en carrito y checkout), `cart/CartLink.tsx` (menú) |
 | Checkout | `checkout/CheckoutPage.tsx`, `checkout/AddressFields.tsx`, `checkout/StripePayStep.tsx` |
 | Pedidos | `orders/MyOrdersSection.tsx` (`/perfil?tab=pedidos`), `orders/OrderDetail.tsx` (`&pedido=<folio>`) |
+| Pedidos recurrentes | `subscriptions/`: `MySubscriptionsSection.tsx` (`/perfil?tab=recurrentes`, `&recurrente=<id>` o `=nuevo`), `SubscriptionBuilder.tsx` (alta), `SubscriptionDetail.tsx` (editar, saltar, pausar, cancelar, tarjeta, precios), `CardSetupForm.tsx` (SetupIntent), `ProductPicker.tsx`, `SubscriptionLines.tsx`, `hooks/useSubscriptionQuote.ts` |
+| La tienda en la ficha de la mascota | `subscriptions/PetStoreSection.tsx`: productos para su especie y sus pedidos recurrentes |
 | Metadata y JSON-LD | `store-seo.ts` |
 
 ## Reglas
@@ -78,6 +82,10 @@ Enciende primero el back, revisa `/tienda` y luego el del menú.
 | Abrir el checkout | La cotización y, con sesión, `MyStoreAddresses`. |
 | Comprar | Una mutación (`PlaceStoreOrder`). Con tarjeta, lo demás va directo a Stripe. |
 | Abrir «Pedidos» | Una (`MyStoreOrders`). Abrir un pedido: una (`MyStoreOrder`), sin polling; se vuelve a pedir tras subir el comprobante, pagar o cancelar. |
+| Abrir la ficha de una mascota | Con la tienda abierta, una (`StoreSubscriptionProducts`, 8 productos de su especie, de la caché si ya se pidió esa especie) y, con recurrentes, una (`MyStoreSubscriptions` de esa mascota, 5). |
+| Abrir «Pedidos recurrentes» | Una (`MyStoreSubscriptions`, 10 por página). Un pedido recurrente: `MyStoreSubscription` y su historial (`MyStoreOrders` con `subscriptionId`, 5). |
+| Crear un pedido recurrente | Términos, mascotas y direcciones de la caché; la búsqueda de productos, una por pausa de 300 ms (20 resultados); la cotización, una por pausa de 350 ms; la tarjeta, una mutación al pulsar «Agregar tarjeta» (`StartStoreSubscriptionSetup`) y la confirmación directa a Stripe; luego `CreateMyStoreSubscription`. |
+| Acciones de un pedido recurrente | Una mutación cada una; la respuesta reemplaza la caché del detalle y de la fila de la lista, sin volver a pedirlas. |
 
 Sin polling. Las fotos subidas llevan URL firmada por 1 h: por eso la caché es de 10 min y las páginas no se prerenderizan.
 

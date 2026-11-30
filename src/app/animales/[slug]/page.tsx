@@ -20,6 +20,7 @@ import {
   AD_SIDE_CLASS,
   AD_SIDE_MEDIA,
 } from "kadesh/components/shared";
+import { ReportAnimalLink } from "kadesh/components/moderation";
 import { Routes } from "kadesh/core/routes";
 import { useActiveAds } from "kadesh/components/ads/AdsProvider";
 import { AD_PLACEMENT } from "kadesh/components/ads/types";
@@ -439,6 +440,7 @@ export default function AnimalDetailPage() {
 
         <div className="pb-6">
           <AnimalCommentsSection animal={animal} />
+          <ReportAnimalLink animalId={animal.id} ownerId={animal.user?.id} className="mt-2 flex justify-end" />
         </div>
 
         {/* «Dame una patita» at the very end: never above the sightings or comments. Can be closed. */}

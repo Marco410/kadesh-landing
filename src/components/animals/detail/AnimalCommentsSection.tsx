@@ -13,6 +13,7 @@ import { formatDateWithDay } from 'kadesh/utils/format-date';
 import { AnimalDetail } from './hooks/useAnimalDetail';
 import Link from 'next/link';
 import { useUiMotion } from 'kadesh/components/shared/motion';
+import { CommentActionsMenu, REPORTABLE, useBlockedUsers } from 'kadesh/components/moderation';
 
 interface AnimalCommentsSectionProps {
   animal: AnimalDetail;
@@ -32,8 +33,7 @@ const KIND_BADGES: Record<string, { label: string; className: string }> = {
 
 export default function AnimalCommentsSection({ animal }: AnimalCommentsSectionProps) {
   const {
-    comments,
-    commentsCount,
+    comments: allComments,
     comment,
     setComment,
     isSubmitting,
@@ -44,6 +44,10 @@ export default function AnimalCommentsSection({ animal }: AnimalCommentsSectionP
   } = useAnimalComments(animal.id);
 
   const { user } = useUser();
+  const { blockedIds } = useBlockedUsers();
+  // Comments of the people you blocked are hidden (the back keeps them; only you stop seeing them).
+  const comments = allComments.filter((item) => !item.user?.id || !blockedIds.has(item.user.id));
+  const commentsCount = comments.length;
   const motionPrefs = useUiMotion();
   const [deleteModalOpen, setDeleteModalOpen] = useState(false);
   const [commentToDelete, setCommentToDelete] = useState<string | null>(null);
@@ -185,7 +189,14 @@ export default function AnimalCommentsSection({ animal }: AnimalCommentsSectionP
                       <p className="text-xs text-[#5a5a5a] dark:text-[#9aa3b2]">
                         {formatDateWithDay(commentItem.createdAt)}
                       </p>
-                      {commentItem.user?.id === user?.id && (
+                      {commentItem.user && commentItem.user.id !== user?.id ? (
+                        <CommentActionsMenu
+                          entityType={REPORTABLE.ANIMAL_COMMENT}
+                          entityId={commentItem.id}
+                          author={commentItem.user}
+                        />
+                      ) : null}
+                      {Boolean(user?.id) && commentItem.user?.id === user?.id && (
                         <button
                           type="button"
                           onClick={() => openDeleteModal(commentItem.id)}

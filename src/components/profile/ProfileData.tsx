@@ -552,6 +552,12 @@ export default function ProfileData({ user: userProp }: ProfileDataProps) {
           <p className="text-xs text-dash-muted">
             Miembro desde {formatDate(user.createdAt)}
           </p>
+          <Link
+            href={Routes.deleteAccount}
+            className="mt-2 inline-block text-xs font-medium text-red-600 underline-offset-2 hover:underline dark:text-red-400"
+          >
+            Eliminar mi cuenta
+          </Link>
         </div>
       </div>
 

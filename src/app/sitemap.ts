@@ -40,6 +40,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     Routes.advertise,
     Routes.terms,
     Routes.privacy,
+    Routes.deleteAccount,
   ];
 
   const staticEntries: MetadataRoute.Sitemap = staticPaths.map((path) => ({

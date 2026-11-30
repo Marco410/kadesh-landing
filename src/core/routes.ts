@@ -47,6 +47,8 @@ export const Routes = {
   terms: '/terminos',
   privacy: '/privacidad',
   contact: '/contacto',
+  /** Borrar la cuenta (pública: Google Play la pide como «URL para borrar la cuenta»). */
+  deleteAccount: '/eliminar-cuenta',
   /** Canal de WhatsApp de Kadesh Pet (redirige; ver `core/whatsappChannels.ts`). */
   channel: '/canal',
   

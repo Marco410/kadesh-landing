@@ -236,6 +236,9 @@ export default function NewAnimalForm({
   const loading = publishStage !== null;
   // Candado contra el doble clic: el estado tarda un render en llegar; la ref, no.
   const submittingRef = useRef(false);
+  // Once `createAnimal` answers, a retry (e.g. after the first log failed) reuses this report
+  // instead of creating a second one.
+  const createdAnimalRef = useRef<{ id: string; slug: string | null } | null>(null);
   const [hydrated, setHydrated] = useState(false);
   const [showNotes, setShowNotes] = useState(false);
   const formRef = useRef<HTMLFormElement>(null);
@@ -808,7 +811,7 @@ export default function NewAnimalForm({
       }
 
       let similarReports: SimilarReport[] = similar.reports;
-      if (!skipSimilarCheck.current) {
+      if (!skipSimilarCheck.current && !createdAnimalRef.current) {
         try {
           similarReports = await similar.ensure();
         } catch (error) {
@@ -824,42 +827,46 @@ export default function NewAnimalForm({
       const dismissed = similarReports.filter((report) => report.kind === 'duplicate' && !report.isMine);
 
       setPublishStage('creating');
-      const { data: animalData } = await createAnimal({
-        variables: {
-          data: {
-            name: nameUnknown ? '' : name.trim(),
-            contactNumber: phone.digits,
-            contactNumber2: second.digits,
-            // Recompensa: solo perdidos. El monto es opcional.
-            rewardOffered: status === 'lost' && rewardOffered,
-            rewardAmount: status === 'lost' && rewardOffered ? parseRewardAmount(rewardAmount) : null,
-            sex,
-            physical_description: physicalDescription.trim(),
-            age: age.trim() || null,
-            color: color.trim() || null,
-            size: size.trim() || null,
-            sourceUrl: fromSocial ? sourceUrl.trim() : '',
-            reportedBy: isOwnPet && !selectedOrg ? 'owner' : 'volunteer',
-            animal_type: { connect: { id: animalTypeId } },
-            animal_breed: { connect: { id: animalBreedId } },
-            user: { connect: { id: user.id } },
-            // A nombre de un espacio de rescate: su equipo lo podrá actualizar.
-            ...(selectedOrg ? { organization: { connect: { id: selectedOrg.id } } } : {}),
-            // Pista para que un admin decida si unirlo: los parecidos que vio y descartó.
-            ...(dismissed.length
-              ? {
-                  duplicateCheck: {
-                    candidates: dismissed.map((report) => ({ id: report.id, score: report.score })),
-                  },
-                }
-              : {}),
+      if (!createdAnimalRef.current) {
+        const { data: animalData } = await createAnimal({
+          variables: {
+            data: {
+              name: nameUnknown ? '' : name.trim(),
+              contactNumber: phone.digits,
+              contactNumber2: second.digits,
+              // Recompensa: solo perdidos. El monto es opcional.
+              rewardOffered: status === 'lost' && rewardOffered,
+              rewardAmount: status === 'lost' && rewardOffered ? parseRewardAmount(rewardAmount) : null,
+              sex,
+              physical_description: physicalDescription.trim(),
+              age: age.trim() || null,
+              color: color.trim() || null,
+              size: size.trim() || null,
+              sourceUrl: fromSocial ? sourceUrl.trim() : '',
+              reportedBy: isOwnPet && !selectedOrg ? 'owner' : 'volunteer',
+              animal_type: { connect: { id: animalTypeId } },
+              animal_breed: { connect: { id: animalBreedId } },
+              user: { connect: { id: user.id } },
+              // A nombre de un espacio de rescate: su equipo lo podrá actualizar.
+              ...(selectedOrg ? { organization: { connect: { id: selectedOrg.id } } } : {}),
+              // Pista para que un admin decida si unirlo: los parecidos que vio y descartó.
+              ...(dismissed.length
+                ? {
+                    duplicateCheck: {
+                      candidates: dismissed.map((report) => ({ id: report.id, score: report.score })),
+                    },
+                  }
+                : {}),
+            },
           },
-        },
-      });
-      const animalId = animalData?.createAnimal?.id;
-      if (!animalId) {
-        throw new Error('Error al crear el animal');
+        });
+        const createdId = animalData?.createAnimal?.id;
+        if (!createdId) {
+          throw new Error('Error al crear el animal');
+        }
+        createdAnimalRef.current = { id: createdId, slug: animalData?.createAnimal?.slug ?? null };
       }
+      const animalId = createdAnimalRef.current.id;
 
       const logResult = await createAnimalLog({
         variables: {
@@ -882,21 +889,38 @@ export default function NewAnimalForm({
         },
       });
 
+      // From here on the report exists: nothing below may send it back to "Publicar reporte".
+      published = true;
+      let photosSaved = true;
       if (images.length > 0) {
         setPublishStage('photos');
-        await createAnimalMultimedias({
-          variables: {
-            data: images.map((img, index) => ({
-              animal: { connect: { id: animalId } },
-              image: { upload: img.file },
-              order: index + 1,
-            })),
-          },
-        });
+        try {
+          await createAnimalMultimedias({
+            variables: {
+              data: images.map((img, index) => ({
+                animal: { connect: { id: animalId } },
+                image: { upload: img.file },
+                order: index + 1,
+              })),
+            },
+          });
+        } catch (error) {
+          photosSaved = false;
+          console.error('[animal] el reporte se publicó pero las fotos no se subieron', error);
+        }
       }
 
-      await clearAnimalReportDraft(user.id);
-      published = true;
+      try {
+        await clearAnimalReportDraft(user.id);
+      } catch (error) {
+        console.error('[animal] no se pudo borrar el borrador', error);
+      }
+      if (!photosSaved) {
+        sileo.warning({
+          title: 'Reporte publicado sin fotos',
+          description: 'No pudimos subir las fotos. Agrégalas desde «Editar» en tu reporte.',
+        });
+      }
       if (whatsappOptIn && whatsapp.loaded && !whatsapp.ownReportsOn) {
         // El reporte ya salió: si esto falla, solo se avisa (se puede activar en Notificaciones).
         try {
@@ -912,7 +936,7 @@ export default function NewAnimalForm({
       setPublishStage('opening');
       const slug =
         logResult.data?.createAnimalLog?.animal?.slug ||
-        animalData?.createAnimal?.slug ||
+        createdAnimalRef.current.slug ||
         animalId;
       router.push(Routes.animals.detail(slug));
     } catch (error: unknown) {

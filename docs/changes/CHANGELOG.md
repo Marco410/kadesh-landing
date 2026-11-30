@@ -15,6 +15,18 @@ Formato:
 
 ---
 
+## 2026-11-30 · perf: directorio /organizaciones paginado y con búsqueda en el servidor
+- Rama: feat/rescue-directory-server-search
+- Qué cambió y por qué: parte 3 del prompt de móvil `2026-11-30-consultas-nuevas-del-back`. Antes se pedían hasta 500 espacios y se filtraban en el navegador.
+  - El back pagina (24 por página), busca sin acentos en `searchText` (el término pasa por `normalizeSearchText`) y filtra por tipo. Los chips de tipo traen su conteo en la misma consulta.
+  - Búsqueda, tipo y página van en la URL (`?q=&tipo=&pagina=`): se pueden compartir y el botón atrás funciona. La búsqueda espera 300 ms sin teclear.
+  - Cada combinación queda en el caché de datos de 30 min (`revalidate` de `queryGraphql`), así que el back no recibe una consulta por visita.
+  - Se trae `normalizeSearchText` de kadesh-business (`src/utils/normalizeSearchText.ts`); es la misma función del back.
+  - Antes de desplegar: correr en el back `pnpm rescue:backfill-search:prod --apply`; sin eso la búsqueda no encuentra los espacios creados antes de la migración `20261130120000_rescue_search_text`.
+- Archivos: src/components/rescue/server.ts, src/components/rescue/RescueDirectory.tsx, src/components/rescue/RescueDirectoryFilters.tsx, src/components/rescue/constants.ts, src/components/rescue/README.md, src/app/organizaciones/page.tsx, src/utils/normalizeSearchText.ts (nuevo)
+- GraphQL: `RescueDirectory` → `RescueDirectoryPage` (con `take`/`skip`, `rescueOrganizationsCount` total y por tipo).
+- Móvil: no aplica (viene de móvil)
+
 ## 2026-11-30 · feat: página pública /eliminar-cuenta
 - Rama: develop (sin rama propia todavía)
 - Qué cambió y por qué: `https://pet.kadesh.com.mx/eliminar-cuenta` respondía 404 y Google Play la pide como «URL para borrar la cuenta». Es la parte 1 del prompt de móvil `2026-10-20-borrar-cuenta-y-moderacion`.

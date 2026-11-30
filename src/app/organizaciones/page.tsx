@@ -11,11 +11,22 @@ import {
   buildRescueListingJsonLd,
   buildRescueListingMetadata,
 } from 'kadesh/components/rescue/rescue-seo';
-import { fetchRescueDirectory } from 'kadesh/components/rescue/server';
+import { RESCUE_ORG_TYPE_OPTIONS } from 'kadesh/components/rescue/constants';
+import { fetchRescueDirectoryPage } from 'kadesh/components/rescue/server';
 import { Routes } from 'kadesh/core/routes';
 
-/** Las imágenes del API son URLs firmadas de 1 h: la página no se guarda más de 30 min. */
+/**
+ * Las imágenes del API son URLs firmadas de 1 h: los datos no se guardan más de 30 min. Con
+ * `?q=&tipo=&pagina=` la página se arma por petición, pero cada combinación usa el caché de datos
+ * de `fetchRescueDirectoryPage` (30 min), así que el back no recibe una consulta por visita.
+ */
 export const revalidate = 1800;
+
+type SearchParams = Promise<{ q?: string | string[]; tipo?: string | string[]; pagina?: string | string[] }>;
+
+function first(value: string | string[] | undefined): string {
+  return (Array.isArray(value) ? value[0] : value) ?? '';
+}
 
 export const metadata: Metadata = buildRescueListingMetadata({
   path: Routes.organizations.index,
@@ -24,8 +35,16 @@ export const metadata: Metadata = buildRescueListingMetadata({
 });
 
 /** `/organizaciones`: directorio de espacios de rescate verificados. */
-export default async function OrganizationsPage() {
-  const orgs = await fetchRescueDirectory();
+export default async function OrganizationsPage({ searchParams }: { searchParams: SearchParams }) {
+  const params = await searchParams;
+  // Long searches don't add anything and only grow the cache keys.
+  const term = first(params.q).trim().slice(0, 80);
+  const rawType = first(params.tipo);
+  const type = RESCUE_ORG_TYPE_OPTIONS.some((option) => option.value === rawType) ? rawType : null;
+  const page = Math.min(500, Math.max(1, Number.parseInt(first(params.pagina), 10) || 1));
+  const data = await fetchRescueDirectoryPage({ term, type, page });
+  const orgs = data.orgs;
+  const hasAny = data.allCount > 0 || Boolean(term) || Boolean(type);
 
   return (
     <>
@@ -78,8 +97,8 @@ export default async function OrganizationsPage() {
             <h2 id="espacios-verificados" className="mb-6 text-2xl font-black tracking-[-0.02em] text-[#121212] dark:text-white">
               Espacios verificados
             </h2>
-            {orgs.length > 0 ? (
-              <RescueDirectory orgs={orgs} />
+            {hasAny ? (
+              <RescueDirectory data={data} term={term} type={type} page={page} />
             ) : (
               <div className="rounded-3xl border border-dashed border-[#d8dee8] bg-[#f7f8fa] px-6 py-14 text-center dark:border-white/15 dark:bg-night-raised">
                 <p className="text-lg font-bold text-[#121212] dark:text-white">Muy pronto verás aquí a los primeros espacios</p>

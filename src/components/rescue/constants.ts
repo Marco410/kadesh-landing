@@ -211,3 +211,6 @@ export function isRescueViewKey(value: string | null | undefined): value is Resc
 }
 
 export const RESCUE_MEMBER_USER_NOT_FOUND = 'RESCUE_MEMBER_USER_NOT_FOUND';
+
+/** Cards per page in `/organizaciones` (paginated in the back). */
+export const RESCUE_DIRECTORY_PAGE_SIZE = 24;

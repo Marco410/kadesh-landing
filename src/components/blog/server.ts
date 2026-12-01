@@ -329,19 +329,37 @@ async function fetchSidebarPosts(
   return (data?.posts ?? []).filter((post) => Boolean(post.url));
 }
 
-/** Cuántos artículos recientes se revisan para elegir los más leídos. */
-const MOST_VIEWED_POOL = 200;
+/** Same fields as the sidebar list; the back orders by views in SQL (kadesh-back `mostViewedPosts`). */
+const MOST_VIEWED_POSTS_QUERY = `
+  query BlogMostViewed($products: [String!]!, $take: Int) {
+    mostViewedPosts(products: $products, take: $take) {
+      id
+      title
+      url
+      publishedAt
+      createdAt
+      image {
+        url
+      }
+      category {
+        name
+        url
+      }
+      post_viewsCount
+    }
+  }
+`;
 
 /**
- * Los más leídos. Keystone no ordena por un conteo (`post_viewsCount`), así que se piden los
- * publicados más recientes y se ordenan aquí (empates: el más reciente primero). Queda en el caché
- * de 10 min del blog, como el resto del blog.
+ * Los más leídos: una consulta de `limit` posts ordenados en el back (publicados, ya con su fecha
+ * cumplida; empates, el más reciente). Queda en el caché de 10 min del blog, como el resto.
  */
 export async function fetchMostViewedPosts(limit = 5): Promise<BlogSidebarPost[]> {
-  const posts = await fetchSidebarPosts(publishedWhere(), MOST_VIEWED_POOL);
-  return [...posts]
-    .sort((a, b) => (b.post_viewsCount ?? 0) - (a.post_viewsCount ?? 0))
-    .slice(0, limit);
+  const data = await queryGraphql<{ mostViewedPosts: BlogSidebarPost[] }>(MOST_VIEWED_POSTS_QUERY, {
+    products: [...BLOG_PRODUCT_FILTER.in],
+    take: limit,
+  });
+  return (data?.mostViewedPosts ?? []).filter((post) => Boolean(post.url));
 }
 
 /**

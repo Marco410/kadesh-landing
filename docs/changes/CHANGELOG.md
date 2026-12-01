@@ -15,6 +15,46 @@ Formato:
 
 ---
 
+## 2026-11-30 · perf: directorio /organizaciones paginado y con búsqueda en el servidor
+- Rama: feat/rescue-directory-server-search
+- Qué cambió y por qué: parte 3 del prompt de móvil `2026-11-30-consultas-nuevas-del-back`. Antes se pedían hasta 500 espacios y se filtraban en el navegador.
+  - El back pagina (24 por página), busca sin acentos en `searchText` (el término pasa por `normalizeSearchText`) y filtra por tipo. Los chips de tipo traen su conteo en la misma consulta.
+  - Búsqueda, tipo y página van en la URL (`?q=&tipo=&pagina=`): se pueden compartir y el botón atrás funciona. La búsqueda espera 300 ms sin teclear.
+  - Cada combinación queda en el caché de datos de 30 min (`revalidate` de `queryGraphql`), así que el back no recibe una consulta por visita.
+  - Se trae `normalizeSearchText` de kadesh-business (`src/utils/normalizeSearchText.ts`); es la misma función del back.
+  - Antes de desplegar: correr en el back `pnpm rescue:backfill-search:prod --apply`; sin eso la búsqueda no encuentra los espacios creados antes de la migración `20261130120000_rescue_search_text`.
+- Archivos: src/components/rescue/server.ts, src/components/rescue/RescueDirectory.tsx, src/components/rescue/RescueDirectoryFilters.tsx, src/components/rescue/constants.ts, src/components/rescue/README.md, src/app/organizaciones/page.tsx, src/utils/normalizeSearchText.ts (nuevo)
+- GraphQL: `RescueDirectory` → `RescueDirectoryPage` (con `take`/`skip`, `rescueOrganizationsCount` total y por tipo).
+## 2026-11-30 · perf: «Lo más leído» y reportes activos con las consultas nuevas del back
+- Rama: feat/use-new-back-queries
+- Qué cambió y por qué: partes 1 y 2 del prompt de móvil `2026-11-30-consultas-nuevas-del-back`; dejan de bajar filas para ordenarlas o contarlas en el navegador.
+  - Blog: «Lo más leído» sale de `mostViewedPosts` (5 posts ordenados por vistas en el back) en lugar de pedir 200 posts y ordenarlos. Sigue en el servidor con la ventana de 10 min. Se borró `MOST_VIEWED_POOL`.
+  - Inicio del perfil: los reportes publicados y activos llegan contados (`animalsCount` y `myActiveReportsCount`) dentro de `ProfileHome`; ya no se baja la lista de reportes propios. Una consulta menos al abrir el Inicio.
+  - La parte 3 (directorio `/organizaciones` paginado y con búsqueda en el servidor) va aparte: necesita el backfill de `searchText` en producción.
+- Archivos: src/components/blog/server.ts, src/components/blog/README.md, src/components/profile/home/queries.ts, src/components/profile/home/useProfileHome.ts, src/components/profile/home/homeModel.ts
+- GraphQL: `BlogMostViewed` (nueva, servidor); `ProfileHome` agrega `reportsCount: animalsCount` y `activeReportsCount: myActiveReportsCount`; el Inicio ya no usa `GetMyAnimals`.
+## 2026-11-30 · fix: publicar un reporte aunque fallen las fotos, sin duplicarlo
+- Rama: fix/report-publish-without-photos
+- Qué cambió y por qué: publicar son tres mutaciones (`createAnimal`, `createAnimalLog`, `createAnimalMultimedias`). Si fallaban las fotos o el registro, el formulario mostraba «No se pudo publicar» y dejaba el botón libre; un segundo clic creaba otro reporte.
+  - Si solo fallan las fotos, el reporte cuenta como publicado: se borra el borrador, se abre la ficha y sale el aviso «Reporte publicado sin fotos. No pudimos subir las fotos. Agrégalas desde «Editar» en tu reporte.»
+  - Si falla `createAnimal`, nada cambia: error en el formulario y se puede reintentar.
+  - Si falla el primer registro, el reintento usa el reporte ya creado (no vuelve a llamar `createAnimal` ni a revisar parecidos).
+  - Borrar el borrador ya no puede tumbar una publicación que salió bien.
+- Archivos: src/components/animals/nuevo/NewAnimalForm.tsx
+- GraphQL: ninguna
+## 2026-11-30 · feat: reportar y bloquear en comentarios
+- Rama: feat/content-moderation
+- Qué cambió y por qué: App Store y Google Play piden que el contenido de usuarios se pueda reportar y que se pueda bloquear a quien abusa. Es la parte 2 del prompt de móvil `2026-10-20-borrar-cuenta-y-moderacion` (la 1 fue `/eliminar-cuenta`).
+  - Menú «⋯» en cada comentario ajeno, en animales y en el blog: «Reportar este comentario» (hoja con motivo y detalles opcionales de hasta 500) y «Bloquear a {nombre}» (con confirmación). Sin sesión, «⋯» lleva al login y regresa a la misma página.
+  - Ficha de un animal que no es tuyo: enlace discreto «Reportar esta publicación» bajo los comentarios.
+  - Los comentarios de las personas bloqueadas se ocultan al instante (el contador también).
+  - Perfil, pestaña Datos: sección «Personas bloqueadas» con «Desbloquear».
+  - De paso: el botón de borrar ya no sale en comentarios sin autor cuando no hay sesión.
+  - Carga: `MyBlockedUsers` una vez por sesión (`cache-first`, solo con sesión, hasta 200 filas), compartida por todas las secciones; reportar, bloquear y desbloquear son una mutación por clic y corrigen la caché sin volver a pedir la lista.
+- Archivos: src/components/moderation/* (nuevo), src/components/animals/detail/AnimalCommentsSection.tsx, src/components/blog/post/CommentsSection.tsx, src/app/animales/[slug]/page.tsx, src/app/(cuenta)/perfil/page.tsx
+- GraphQL: `ReportContent`, `BlockUser`, `UnblockUser` (mutaciones), `MyBlockedUsers` (consulta con `take`). Viven en kadesh-back #193 (`feat/pet-store-requirements`).
+- Móvil: no aplica (viene de móvil)
+
 ## 2026-11-30 · feat: página pública /eliminar-cuenta
 - Rama: develop (sin rama propia todavía)
 - Qué cambió y por qué: `https://pet.kadesh.com.mx/eliminar-cuenta` respondía 404 y Google Play la pide como «URL para borrar la cuenta». Es la parte 1 del prompt de móvil `2026-10-20-borrar-cuenta-y-moderacion`.

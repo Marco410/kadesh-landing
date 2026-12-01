@@ -1,48 +1,83 @@
 'use client';
 
-import { useDeferredValue, useId, useMemo, useState, type ReactNode } from 'react';
+import { useEffect, useId, useRef, useState, useTransition, type ReactNode } from 'react';
+import { usePathname, useRouter } from 'next/navigation';
 import { HugeiconsIcon } from '@hugeicons/react';
 import { Search01Icon } from '@hugeicons/core-free-icons';
+import { DirectoryPagination } from 'kadesh/components/shared';
 import { cn } from 'kadesh/utils/cn';
-
-export type RescueDirectoryEntry = {
-  id: string;
-  type: string;
-  /** Nombre, ciudad, estado y tipo, en texto libre. */
-  search: string;
-  /** Tarjeta ya pintada por el servidor. */
-  card: ReactNode;
-};
 
 export type RescueDirectoryTypeOption = { value: string; label: string; count: number };
 
-function normalize(text: string): string {
-  return text.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().trim();
-}
+/** Pause before the search goes to the URL (and to the back). */
+const SEARCH_DEBOUNCE_MS = 300;
 
 const chipClass =
   'inline-flex min-h-10 items-center gap-1.5 rounded-full border px-3.5 text-sm font-semibold transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-kadesh';
+const chipOn = 'border-[#121212] bg-[#121212] text-white dark:border-white dark:bg-white dark:text-[#121212]';
+const chipOff =
+  'border-[#dcdcdc] bg-white text-[#3a3a3a] hover:border-kadesh dark:border-white/15 dark:bg-night dark:text-[#d0d0d0]';
+
+function buildHref(pathname: string, params: { q: string; tipo: string | null; pagina: number }): string {
+  const search = new URLSearchParams();
+  if (params.q.trim()) search.set('q', params.q.trim());
+  if (params.tipo) search.set('tipo', params.tipo);
+  if (params.pagina > 1) search.set('pagina', String(params.pagina));
+  const query = search.toString();
+  return query ? `${pathname}?${query}` : pathname;
+}
 
 /**
- * Filtro del directorio de espacios: tipo y búsqueda por texto. Las tarjetas llegan pintadas desde
- * el servidor; aquí solo se decide cuáles se ven.
+ * Search, type and page of the spaces directory. They live in the URL (`?q=&tipo=&pagina=`) and the
+ * server answers with that page already painted; here only the URL changes.
  */
 export default function RescueDirectoryFilters({
-  entries,
+  term,
+  type,
+  page,
+  totalPages,
+  total,
+  allCount,
   types,
+  children,
 }: {
-  entries: RescueDirectoryEntry[];
+  term: string;
+  type: string | null;
+  page: number;
+  totalPages: number;
+  total: number;
+  allCount: number;
   types: RescueDirectoryTypeOption[];
+  /** The cards of this page, painted by the server. */
+  children: ReactNode;
 }) {
   const searchId = useId();
-  const [type, setType] = useState<string | null>(null);
-  const [query, setQuery] = useState('');
-  const deferredQuery = useDeferredValue(query);
+  const router = useRouter();
+  const pathname = usePathname();
+  const [pending, startTransition] = useTransition();
+  const [query, setQuery] = useState(term);
+  const lastSent = useRef(term);
 
-  const indexed = useMemo(() => entries.map((entry) => ({ ...entry, haystack: normalize(entry.search) })), [entries]);
-  const needle = normalize(deferredQuery);
-  const visible = indexed.filter((entry) => (!type || entry.type === type) && (!needle || entry.haystack.includes(needle)));
-  const filtered = Boolean(type || needle);
+  // Back/forward in the browser: the box follows the URL.
+  useEffect(() => {
+    setQuery(term);
+    lastSent.current = term;
+  }, [term]);
+
+  const go = (params: { q: string; tipo: string | null; pagina: number }, scroll = false) => {
+    lastSent.current = params.q;
+    startTransition(() => router.push(buildHref(pathname, params), { scroll }));
+  };
+
+  useEffect(() => {
+    if (query.trim() === lastSent.current.trim()) return;
+    const timer = window.setTimeout(() => go({ q: query, tipo: type, pagina: 1 }), SEARCH_DEBOUNCE_MS);
+    return () => window.clearTimeout(timer);
+    // `go` changes every render; the search only depends on what is typed.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [query]);
+
+  const filtered = Boolean(type || term.trim());
 
   return (
     <div>
@@ -70,20 +105,15 @@ export default function RescueDirectoryFilters({
             />
           </div>
         </div>
-        {types.length > 1 ? (
+        {types.length > 1 || type ? (
           <div role="group" aria-label="Tipo de espacio" className="flex flex-wrap gap-2">
             <button
               type="button"
               aria-pressed={type === null}
-              onClick={() => setType(null)}
-              className={cn(
-                chipClass,
-                type === null
-                  ? 'border-[#121212] bg-[#121212] text-white dark:border-white dark:bg-white dark:text-[#121212]'
-                  : 'border-[#dcdcdc] bg-white text-[#3a3a3a] hover:border-kadesh dark:border-white/15 dark:bg-night dark:text-[#d0d0d0]',
-              )}
+              onClick={() => go({ q: query, tipo: null, pagina: 1 })}
+              className={cn(chipClass, type === null ? chipOn : chipOff)}
             >
-              Todos <span className="opacity-70">({entries.length})</span>
+              Todos <span className="opacity-70">({allCount})</span>
             </button>
             {types.map((option) => {
               const active = type === option.value;
@@ -92,13 +122,8 @@ export default function RescueDirectoryFilters({
                   key={option.value}
                   type="button"
                   aria-pressed={active}
-                  onClick={() => setType(active ? null : option.value)}
-                  className={cn(
-                    chipClass,
-                    active
-                      ? 'border-[#121212] bg-[#121212] text-white dark:border-white dark:bg-white dark:text-[#121212]'
-                      : 'border-[#dcdcdc] bg-white text-[#3a3a3a] hover:border-kadesh dark:border-white/15 dark:bg-night dark:text-[#d0d0d0]',
-                  )}
+                  onClick={() => go({ q: query, tipo: active ? null : option.value, pagina: 1 })}
+                  className={cn(chipClass, active ? chipOn : chipOff)}
                 >
                   {option.label} <span className="opacity-70">({option.count})</span>
                 </button>
@@ -109,33 +134,43 @@ export default function RescueDirectoryFilters({
       </div>
 
       <p role="status" className="mb-4 text-sm text-[#5a5a5a] dark:text-[#9aa3b2]">
-        {filtered
-          ? `${visible.length} de ${entries.length} ${entries.length === 1 ? 'espacio' : 'espacios'}`
-          : `${entries.length} ${entries.length === 1 ? 'espacio verificado' : 'espacios verificados'}`}
+        {pending
+          ? 'Buscando…'
+          : filtered
+            ? `${total} ${total === 1 ? 'espacio encontrado' : 'espacios encontrados'}`
+            : `${total} ${total === 1 ? 'espacio verificado' : 'espacios verificados'}`}
       </p>
 
-      {visible.length > 0 ? (
-        <ul className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
-          {visible.map((entry) => (
-            <li key={entry.id}>{entry.card}</li>
-          ))}
-        </ul>
-      ) : (
-        <div className="rounded-2xl border border-dashed border-[#d8dee8] bg-white px-6 py-12 text-center dark:border-white/15 dark:bg-night-raised">
-          <p className="text-lg font-bold text-[#121212] dark:text-white">No encontramos espacios con esa búsqueda</p>
-          <p className="mx-auto mt-1 max-w-md text-[#5a5a5a] dark:text-[#b0b0b0]">Prueba con otra ciudad o quita el filtro.</p>
-          <button
-            type="button"
-            onClick={() => {
-              setType(null);
-              setQuery('');
-            }}
-            className="mt-5 inline-flex min-h-11 items-center rounded-xl border-2 border-kadesh px-5 font-semibold text-kadesh-700 transition-colors hover:bg-kadesh hover:text-white dark:text-kadesh-200"
-          >
-            Ver todos
-          </button>
-        </div>
-      )}
+      <div className={cn('transition-opacity', pending && 'opacity-60')} aria-busy={pending}>
+        {total > 0 ? (
+          children
+        ) : (
+          <div className="rounded-2xl border border-dashed border-[#d8dee8] bg-white px-6 py-12 text-center dark:border-white/15 dark:bg-night-raised">
+            <p className="text-lg font-bold text-[#121212] dark:text-white">No encontramos espacios con esa búsqueda</p>
+            <p className="mx-auto mt-1 max-w-md text-[#5a5a5a] dark:text-[#b0b0b0]">Prueba con otra ciudad o quita el filtro.</p>
+            <button
+              type="button"
+              onClick={() => {
+                setQuery('');
+                go({ q: '', tipo: null, pagina: 1 });
+              }}
+              className="mt-5 inline-flex min-h-11 items-center rounded-xl border-2 border-kadesh px-5 font-semibold text-kadesh-700 transition-colors hover:bg-kadesh hover:text-white dark:text-kadesh-200"
+            >
+              Ver todos
+            </button>
+          </div>
+        )}
+      </div>
+
+      <DirectoryPagination
+        currentPage={page}
+        totalPages={totalPages}
+        onPage={(next) => go({ q: term, tipo: type, pagina: next }, true)}
+        onPrevious={() => go({ q: term, tipo: type, pagina: page - 1 }, true)}
+        onNext={() => go({ q: term, tipo: type, pagina: page + 1 }, true)}
+        hasPreviousPage={page > 1}
+        hasNextPage={page < totalPages}
+      />
     </div>
   );
 }

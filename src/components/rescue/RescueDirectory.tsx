@@ -2,11 +2,11 @@ import Link from 'next/link';
 import { HugeiconsIcon } from '@hugeicons/react';
 import { Award01Icon, Location01Icon } from '@hugeicons/core-free-icons';
 import { Routes } from 'kadesh/core/routes';
-import { RESCUE_ORG_TYPE_OPTIONS, rescueTypeLabel } from './constants';
+import { RESCUE_DIRECTORY_PAGE_SIZE, RESCUE_ORG_TYPE_OPTIONS, rescueTypeLabel } from './constants';
 import RescueAvatar from './RescueAvatar';
-import RescueDirectoryFilters, { type RescueDirectoryEntry } from './RescueDirectoryFilters';
+import RescueDirectoryFilters from './RescueDirectoryFilters';
 import { rescueLocation, rescueTypePluralLabel } from './rescue-seo';
-import type { RescueDirectoryItem } from './server';
+import type { RescueDirectoryItem, RescueDirectoryPage } from './server';
 
 type DirectoryOrg = RescueDirectoryItem & { slug: string };
 
@@ -57,22 +57,44 @@ export function RescueOrgCard({ org }: { org: DirectoryOrg }) {
 }
 
 /**
- * Directorio de espacios verificados (`/organizaciones`). Las tarjetas las pinta el servidor (llegan
- * en el HTML); `RescueDirectoryFilters` solo filtra por tipo y texto en el navegador.
+ * Directorio de espacios verificados (`/organizaciones`). El servidor trae una página ya filtrada
+ * (búsqueda y tipo en el back) y pinta sus tarjetas; `RescueDirectoryFilters` solo cambia la URL.
  */
-export default function RescueDirectory({ orgs }: { orgs: RescueDirectoryItem[] }) {
-  const listed = orgs.filter((org): org is DirectoryOrg => Boolean(org.slug));
-  const entries: RescueDirectoryEntry[] = listed.map((org) => ({
-    id: org.id,
-    type: org.type,
-    search: [org.name, org.city, org.state, rescueTypeLabel(org.type)].filter(Boolean).join(' '),
-    card: <RescueOrgCard org={org} />,
-  }));
+export default function RescueDirectory({
+  data,
+  term,
+  type,
+  page,
+}: {
+  data: RescueDirectoryPage;
+  term: string;
+  type: string | null;
+  page: number;
+}) {
+  const listed = data.orgs.filter((org): org is DirectoryOrg => Boolean(org.slug));
   const types = RESCUE_ORG_TYPE_OPTIONS.map((option) => ({
     value: option.value,
     label: rescueTypePluralLabel(option.value),
-    count: listed.filter((org) => org.type === option.value).length,
-  })).filter((option) => option.count > 0);
+    count: data.typeCounts[option.value] ?? 0,
+  })).filter((option) => option.count > 0 || option.value === type);
 
-  return <RescueDirectoryFilters entries={entries} types={types} />;
+  return (
+    <RescueDirectoryFilters
+      term={term}
+      type={type}
+      page={page}
+      totalPages={Math.max(1, Math.ceil(data.total / RESCUE_DIRECTORY_PAGE_SIZE))}
+      total={data.total}
+      allCount={data.allCount}
+      types={types}
+    >
+      <ul className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
+        {listed.map((org) => (
+          <li key={org.id}>
+            <RescueOrgCard org={org} />
+          </li>
+        ))}
+      </ul>
+    </RescueDirectoryFilters>
+  );
 }

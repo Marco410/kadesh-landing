@@ -25,6 +25,15 @@ Formato:
   - Antes de desplegar: correr en el back `pnpm rescue:backfill-search:prod --apply`; sin eso la búsqueda no encuentra los espacios creados antes de la migración `20261130120000_rescue_search_text`.
 - Archivos: src/components/rescue/server.ts, src/components/rescue/RescueDirectory.tsx, src/components/rescue/RescueDirectoryFilters.tsx, src/components/rescue/constants.ts, src/components/rescue/README.md, src/app/organizaciones/page.tsx, src/utils/normalizeSearchText.ts (nuevo)
 - GraphQL: `RescueDirectory` → `RescueDirectoryPage` (con `take`/`skip`, `rescueOrganizationsCount` total y por tipo).
+## 2026-11-30 · fix: publicar un reporte aunque fallen las fotos, sin duplicarlo
+- Rama: fix/report-publish-without-photos
+- Qué cambió y por qué: publicar son tres mutaciones (`createAnimal`, `createAnimalLog`, `createAnimalMultimedias`). Si fallaban las fotos o el registro, el formulario mostraba «No se pudo publicar» y dejaba el botón libre; un segundo clic creaba otro reporte.
+  - Si solo fallan las fotos, el reporte cuenta como publicado: se borra el borrador, se abre la ficha y sale el aviso «Reporte publicado sin fotos. No pudimos subir las fotos. Agrégalas desde «Editar» en tu reporte.»
+  - Si falla `createAnimal`, nada cambia: error en el formulario y se puede reintentar.
+  - Si falla el primer registro, el reintento usa el reporte ya creado (no vuelve a llamar `createAnimal` ni a revisar parecidos).
+  - Borrar el borrador ya no puede tumbar una publicación que salió bien.
+- Archivos: src/components/animals/nuevo/NewAnimalForm.tsx
+- GraphQL: ninguna
 ## 2026-11-30 · feat: reportar y bloquear en comentarios
 - Rama: feat/content-moderation
 - Qué cambió y por qué: App Store y Google Play piden que el contenido de usuarios se pueda reportar y que se pueda bloquear a quien abusa. Es la parte 2 del prompt de móvil `2026-10-20-borrar-cuenta-y-moderacion` (la 1 fue `/eliminar-cuenta`).

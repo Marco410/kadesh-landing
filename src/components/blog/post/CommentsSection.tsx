@@ -9,6 +9,7 @@ import { Delete02Icon } from '@hugeicons/core-free-icons';
 import { useUser } from 'kadesh/utils/UserContext';
 import { Routes } from 'kadesh/core/routes';
 import { formatLongDateMx } from 'kadesh/utils/format-date';
+import { CommentActionsMenu, REPORTABLE, useBlockedUsers } from 'kadesh/components/moderation';
 
 interface CommentsSectionProps {
   postId: string;
@@ -16,7 +17,7 @@ interface CommentsSectionProps {
 
 export default function CommentsSection({ postId }: CommentsSectionProps) {
   const {
-    comments,
+    comments: allComments,
     commentsCount,
     comment,
     setComment,
@@ -31,6 +32,9 @@ export default function CommentsSection({ postId }: CommentsSectionProps) {
   } = usePostComments(postId);
 
   const { user } = useUser();
+  const { blockedIds } = useBlockedUsers();
+  // Comments of the people you blocked are hidden (the back keeps them; only you stop seeing them).
+  const comments = allComments.filter((item) => !item.user?.id || !blockedIds.has(item.user.id));
   const [deleteModalOpen, setDeleteModalOpen] = useState(false);
   const [commentToDelete, setCommentToDelete] = useState<string | null>(null);
 
@@ -54,7 +58,7 @@ export default function CommentsSection({ postId }: CommentsSectionProps) {
   return (
     <section id="comments-section" className="mt-12 pt-8 scroll-mt-20">
       <h2 className="text-2xl font-bold text-[#212121] dark:text-[#ffffff] mb-6">
-        Comentarios ({commentsCount}) 
+        Comentarios ({Math.max(0, commentsCount - (allComments.length - comments.length))})
       </h2>
       
       <div className="space-y-6">
@@ -150,8 +154,17 @@ export default function CommentsSection({ postId }: CommentsSectionProps) {
                       <p className="text-sm text-[#616161] dark:text-[#b0b0b0] mt-3">
                         <time dateTime={commentItem.createdAt}>{formatLongDateMx(commentItem.createdAt)}</time>
                       </p>
+                      {commentItem.user && commentItem.user.id !== user?.id ? (
+                        <div className="mt-3">
+                          <CommentActionsMenu
+                            entityType={REPORTABLE.POST_COMMENT}
+                            entityId={commentItem.id}
+                            author={commentItem.user}
+                          />
+                        </div>
+                      ) : null}
                       {
-                        commentItem.user?.id === user?.id && (
+                        Boolean(user?.id) && commentItem.user?.id === user?.id && (
                           <button
                             onClick={() => openDeleteModal(commentItem.id)}
                             disabled={isDeletingComment}

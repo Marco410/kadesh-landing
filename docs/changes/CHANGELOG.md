@@ -25,6 +25,17 @@ Formato:
   - Antes de desplegar: correr en el back `pnpm rescue:backfill-search:prod --apply`; sin eso la búsqueda no encuentra los espacios creados antes de la migración `20261130120000_rescue_search_text`.
 - Archivos: src/components/rescue/server.ts, src/components/rescue/RescueDirectory.tsx, src/components/rescue/RescueDirectoryFilters.tsx, src/components/rescue/constants.ts, src/components/rescue/README.md, src/app/organizaciones/page.tsx, src/utils/normalizeSearchText.ts (nuevo)
 - GraphQL: `RescueDirectory` → `RescueDirectoryPage` (con `take`/`skip`, `rescueOrganizationsCount` total y por tipo).
+## 2026-11-30 · feat: reportar y bloquear en comentarios
+- Rama: feat/content-moderation
+- Qué cambió y por qué: App Store y Google Play piden que el contenido de usuarios se pueda reportar y que se pueda bloquear a quien abusa. Es la parte 2 del prompt de móvil `2026-10-20-borrar-cuenta-y-moderacion` (la 1 fue `/eliminar-cuenta`).
+  - Menú «⋯» en cada comentario ajeno, en animales y en el blog: «Reportar este comentario» (hoja con motivo y detalles opcionales de hasta 500) y «Bloquear a {nombre}» (con confirmación). Sin sesión, «⋯» lleva al login y regresa a la misma página.
+  - Ficha de un animal que no es tuyo: enlace discreto «Reportar esta publicación» bajo los comentarios.
+  - Los comentarios de las personas bloqueadas se ocultan al instante (el contador también).
+  - Perfil, pestaña Datos: sección «Personas bloqueadas» con «Desbloquear».
+  - De paso: el botón de borrar ya no sale en comentarios sin autor cuando no hay sesión.
+  - Carga: `MyBlockedUsers` una vez por sesión (`cache-first`, solo con sesión, hasta 200 filas), compartida por todas las secciones; reportar, bloquear y desbloquear son una mutación por clic y corrigen la caché sin volver a pedir la lista.
+- Archivos: src/components/moderation/* (nuevo), src/components/animals/detail/AnimalCommentsSection.tsx, src/components/blog/post/CommentsSection.tsx, src/app/animales/[slug]/page.tsx, src/app/(cuenta)/perfil/page.tsx
+- GraphQL: `ReportContent`, `BlockUser`, `UnblockUser` (mutaciones), `MyBlockedUsers` (consulta con `take`). Viven en kadesh-back #193 (`feat/pet-store-requirements`).
 - Móvil: no aplica (viene de móvil)
 
 ## 2026-11-30 · feat: página pública /eliminar-cuenta

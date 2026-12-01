@@ -23,6 +23,15 @@ Formato:
   - La parte 3 (directorio `/organizaciones` paginado y con búsqueda en el servidor) va aparte: necesita el backfill de `searchText` en producción.
 - Archivos: src/components/blog/server.ts, src/components/blog/README.md, src/components/profile/home/queries.ts, src/components/profile/home/useProfileHome.ts, src/components/profile/home/homeModel.ts
 - GraphQL: `BlogMostViewed` (nueva, servidor); `ProfileHome` agrega `reportsCount: animalsCount` y `activeReportsCount: myActiveReportsCount`; el Inicio ya no usa `GetMyAnimals`.
+## 2026-11-30 · fix: publicar un reporte aunque fallen las fotos, sin duplicarlo
+- Rama: fix/report-publish-without-photos
+- Qué cambió y por qué: publicar son tres mutaciones (`createAnimal`, `createAnimalLog`, `createAnimalMultimedias`). Si fallaban las fotos o el registro, el formulario mostraba «No se pudo publicar» y dejaba el botón libre; un segundo clic creaba otro reporte.
+  - Si solo fallan las fotos, el reporte cuenta como publicado: se borra el borrador, se abre la ficha y sale el aviso «Reporte publicado sin fotos. No pudimos subir las fotos. Agrégalas desde «Editar» en tu reporte.»
+  - Si falla `createAnimal`, nada cambia: error en el formulario y se puede reintentar.
+  - Si falla el primer registro, el reintento usa el reporte ya creado (no vuelve a llamar `createAnimal` ni a revisar parecidos).
+  - Borrar el borrador ya no puede tumbar una publicación que salió bien.
+- Archivos: src/components/animals/nuevo/NewAnimalForm.tsx
+- GraphQL: ninguna
 ## 2026-11-30 · feat: reportar y bloquear en comentarios
 - Rama: feat/content-moderation
 - Qué cambió y por qué: App Store y Google Play piden que el contenido de usuarios se pueda reportar y que se pueda bloquear a quien abusa. Es la parte 2 del prompt de móvil `2026-10-20-borrar-cuenta-y-moderacion` (la 1 fue `/eliminar-cuenta`).

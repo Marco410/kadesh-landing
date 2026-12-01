@@ -27,6 +27,9 @@ export const PROFILE_HOME_QUERY = gql`
       petAlertsEnabled
     }
     petsCount(where: { owners: { some: { user: { id: { equals: $userId } } } } })
+    reportsCount: animalsCount(where: { user: { id: { equals: $userId } } })
+    # Open cases counted in SQL by the back (last log status), instead of downloading the reports.
+    activeReportsCount: myActiveReportsCount
     reminders: petReminders(where: $reminderWhere, orderBy: [{ dueDate: asc }], take: 5) {
       id
       title
@@ -110,6 +113,8 @@ export type HomeRescueOrg = {
 export type ProfileHomeResponse = {
   me: { id: string; petAlertsEnabled: boolean | null } | null;
   petsCount: number | null;
+  reportsCount: number | null;
+  activeReportsCount: number | null;
   reminders: HomeReminder[] | null;
   remindersCount: number | null;
   upcomingAppointments: HomeAppointment[] | null;

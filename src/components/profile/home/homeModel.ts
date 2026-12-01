@@ -10,7 +10,6 @@ import {
   UserSearch01Icon,
 } from "@hugeicons/core-free-icons";
 import type { ColumnPoint, DashStatDelta } from "kadesh/components/app-shell";
-import { isAnimalReportStatus } from "kadesh/components/animals/constants";
 import { PET_PLACE_CLAIM_STATUS } from "kadesh/components/veterinaries/constants";
 import { Routes } from "kadesh/core/routes";
 import {
@@ -100,11 +99,6 @@ export function buildClinicVariables(userId: string, placeIds: string[], now: Da
 /** Se puede administrar: verificada (o con el reclamo ya verificado). Misma regla que la vista Clínicas. */
 export function isManageablePlace(place: HomePetPlace): boolean {
   return Boolean(place.verified) || place.claimStatus === PET_PLACE_CLAIM_STATUS.VERIFIED;
-}
-
-/** Último estado de un reporte (logs ordenados por fecha, el más reciente primero). Activo si sigue abierto. */
-export function isActiveReport(latestStatus: string | null | undefined): boolean {
-  return isAnimalReportStatus(latestStatus);
 }
 
 /**

@@ -3,16 +3,10 @@
 import { useMemo } from "react";
 import { useQuery } from "@apollo/client";
 import {
-  GET_MY_ANIMALS_QUERY,
-  type GetMyAnimalsResponse,
-  type GetMyAnimalsVariables,
-} from "kadesh/components/profile/queries";
-import {
   buildAttention,
   buildClinicVariables,
   buildHomeVariables,
   clinicWeekPoints,
-  isActiveReport,
   isManageablePlace,
   notificationSeries,
   weekDelta,
@@ -27,8 +21,8 @@ import {
 } from "./queries";
 
 /**
- * Datos del Inicio: la consulta del resumen, los reportes (misma consulta y variables que la vista
- * Reportes, así comparten caché) y, si tiene una clínica verificada, la de su veterinaria.
+ * Datos del Inicio: la consulta del resumen (los reportes llegan contados, no como lista) y, si
+ * tiene una clínica verificada, la de su veterinaria.
  */
 export function useProfileHome({
   userId,
@@ -47,10 +41,6 @@ export function useProfileHome({
     variables: homeVariables,
     fetchPolicy: "cache-and-network",
   });
-  const reports = useQuery<GetMyAnimalsResponse, GetMyAnimalsVariables>(GET_MY_ANIMALS_QUERY, {
-    variables: { where: { user: { id: { equals: userId } } }, orderBy: [{ createdAt: "desc" }] },
-    fetchPolicy: "cache-and-network",
-  });
 
   const places = useMemo(() => home.data?.myPetPlaces ?? [], [home.data]);
   const verifiedIds = useMemo(() => places.filter(isManageablePlace).map((place) => place.id), [places]);
@@ -66,7 +56,6 @@ export function useProfileHome({
 
   const model = useMemo(() => {
     const data = home.data;
-    const animals = reports.data?.animals ?? [];
     const series = notificationSeries(data);
     const nextAppointment = data?.upcomingAppointments?.[0] ?? null;
     const clinicPending = clinic.data?.pending ?? 0;
@@ -90,8 +79,8 @@ export function useProfileHome({
       remindersCount: data?.remindersCount ?? 0,
       upcomingCount: data?.upcomingAppointmentsCount ?? 0,
       nextAppointment,
-      reportsTotal: animals.length,
-      reportsActive: animals.filter((animal) => isActiveReport(animal.logs?.[0]?.status)).length,
+      reportsTotal: data?.reportsCount ?? 0,
+      reportsActive: data?.activeReportsCount ?? 0,
       unread,
       notificationSeries: series,
       notificationsThisWeek: series[series.length - 1] ?? 0,
@@ -110,15 +99,14 @@ export function useProfileHome({
           }
         : null,
     };
-  }, [home.data, reports.data, clinic.data, clinic.loading, clinicVariables, places, now, hasPhone, unread]);
+  }, [home.data, clinic.data, clinic.loading, clinicVariables, places, now, hasPhone, unread]);
 
   return {
-    loading: (home.loading && !home.data) || (reports.loading && !reports.data),
+    loading: home.loading && !home.data,
     hasData: Boolean(home.data),
-    error: home.error ?? reports.error ?? null,
+    error: home.error ?? null,
     refetch: () => {
       void home.refetch();
-      void reports.refetch();
       if (clinicVariables) void clinic.refetch();
     },
     model,

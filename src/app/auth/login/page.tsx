@@ -2,13 +2,14 @@
 
 import { useState, Suspense } from "react";
 import { useSearchParams } from "next/navigation";
-import Image from "next/image";
+import Link from "next/link";
 import { Tabs, Tab } from "@heroui/tabs";
-import Logo from "kadesh/components/shared/Logo";
 import { HugeiconsIcon } from "@hugeicons/react";
 import { EyeIcon, ViewOffIcon } from "@hugeicons/core-free-icons";
 import { useLogin, useRegister } from "../../../components/auth/hooks";
 import GoogleAuthSection from "kadesh/components/auth/GoogleAuthSection";
+import AuthShell, { AUTH_LINK_CLASS } from "kadesh/components/auth/AuthShell";
+import { Routes } from "kadesh/core/routes";
 
 function LoginPageContent() {
   const searchParams = useSearchParams();
@@ -56,41 +57,7 @@ function LoginPageContent() {
   });
 
   return (
-    <div className="min-h-screen flex bg-[#f5f5f5] dark:bg-[#0a0a0a] relative">
-      {/* Background Image - Mobile: full screen with blur, Desktop: left side */}
-      <div className="lg:hidden fixed inset-0 w-full h-full z-0">
-        <Image
-          src="/conectando.png"
-          alt="KADESH - Conectando vidas, rescatando almas"
-          fill
-          className="object-cover blur-xs"
-          priority
-        />
-        {/* Dark overlay for better text readability */}
-        <div className="absolute inset-0 bg-black/40"></div>
-      </div>
-
-      {/* Left side - Image (Desktop only) */}
-      <div className="hidden lg:flex lg:w-1/2 relative overflow-hidden">
-        <Image
-          src="/conectando.png"
-          alt="KADESH - Conectando vidas, rescatando almas"
-          fill
-          className="object-cover"
-          priority
-        />
-      </div>
-
-      {/* Right side - Form */}
-      <div className="w-full lg:w-1/2 flex flex-col items-center justify-center p-6 sm:p-8 lg:p-12 relative z-10 bg-gradient-to-b from-orange-300 to-orange-50/70 dark:bg-transparent">
-        <div className="w-full max-w-md">
-          {/* Logo */}
-          <div className="flex justify-center mb-10">
-            <Logo size={72} />
-          </div>
-
-          {/* Card Container */}
-          <div className="bg-white dark:bg-[#1e1e1e] rounded-2xl shadow-lg dark:shadow-2xl p-6 sm:p-8 border border-[#e0e0e0] dark:border-[#3a3a3a]">
+    <AuthShell>
             {/* Tabs */}
             <Tabs
               selectedKey={selectedTab}
@@ -146,12 +113,20 @@ function LoginPageContent() {
                   </div>
 
                   <div className="space-y-2">
-                    <label
-                      htmlFor="login-password"
-                      className="block text-sm font-medium text-[#212121] dark:text-[#ffffff]"
-                    >
-                      Contraseña <span className="text-red-500">*</span>
-                    </label>
+                    <div className="flex items-baseline justify-between gap-3">
+                      <label
+                        htmlFor="login-password"
+                        className="block text-sm font-medium text-[#212121] dark:text-[#ffffff]"
+                      >
+                        Contraseña <span className="text-red-500">*</span>
+                      </label>
+                      <Link
+                        href={Routes.auth.forgotPassword(loginEmail.trim() || undefined)}
+                        className={`${AUTH_LINK_CLASS} text-sm py-1`}
+                      >
+                        ¿Olvidaste tu contraseña?
+                      </Link>
+                    </div>
                     <div className="relative">
                       <input
                         id="login-password"
@@ -380,10 +355,7 @@ function LoginPageContent() {
                 </form>
               </Tab>
             </Tabs>
-          </div>
-        </div>
-      </div>
-    </div>
+    </AuthShell>
   );
 }
 

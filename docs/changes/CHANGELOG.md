@@ -15,6 +15,28 @@ Formato:
 
 ---
 
+## 2026-12-02 · feat: «Cambiar contraseña» en Perfil y enlaces por producto
+- Rama: feat/forgot-password
+- Qué cambió y por qué: faltaba poder cambiar la contraseña con la sesión abierta, y el enlace de «¿Olvidaste tu contraseña?» debía ser de cada producto.
+  - Perfil → Datos tiene la tarjeta «Contraseña». Con contraseña: actual, nueva y repetir; al guardar, el back cierra las demás sesiones y responde un token nuevo que se guarda en el acto (`writeSessionToken`). «No la recuerdo» manda el enlace por correo. Sin contraseña (veterinaria o Google): «Mandarme el enlace» para crearla.
+  - Las operaciones de contraseña mandan `product: "pet"`. kadesh-back arma el enlace y los correos con la marca y el dominio de quien pide: Kadesh Negocios tiene sus propias páginas (`/auth/recuperar`, `/auth/restablecer` en kadesh.com.mx) y nunca manda a Kadesh Pet.
+  - «Mandar otra vez» ya no cambia estado dentro de un efecto.
+- Archivos: src/components/profile/PasswordSection.tsx (nuevo), src/app/(cuenta)/perfil/page.tsx, src/components/auth/{queries.ts,ForgotPasswordForm.tsx,README.md}, src/utils/sessionToken.ts
+- GraphQL: nuevas `MyAccountHasPassword`, `ChangeMyPassword`. Modificadas: `RequestPasswordReset` y `ResetPassword` (`product: "pet"`)
+- Móvil: [prompt](../mobile-sync/2026-12-02-olvide-mi-contrasena.md) (actualizado: cambiar contraseña en el perfil)
+
+## 2026-12-02 · feat: «¿Olvidaste tu contraseña?»
+- Rama: feat/forgot-password
+- Qué cambió y por qué: no había forma de recuperar una contraseña, y quien tenía cuenta creada por una veterinaria nunca tuvo una.
+  - El login y el modal de cuenta («Ya tengo cuenta») muestran «¿Olvidaste tu contraseña?» junto a la contraseña, con el correo ya escrito.
+  - `/auth/recuperar` pide el correo y manda el enlace. Dice lo mismo exista o no la cuenta. «Mandar otra vez» se habilita a los 60 s.
+  - `/auth/restablecer?token=…` revisa el enlace al abrir (vencido o usado lo dice antes de escribir), pide la contraseña nueva dos veces y entra con ella.
+  - El enlace lo firma kadesh-back: vale 1 hora y una sola vez; al usarlo cierra las demás sesiones y manda el aviso «Tu contraseña cambió».
+  - `AuthShell` es el marco común del login y las dos páginas nuevas.
+- Archivos: src/components/auth/{AuthShell.tsx,ForgotPasswordForm.tsx,ResetPasswordForm.tsx,queries.ts} (nuevos), src/app/auth/recuperar/page.tsx, src/app/auth/restablecer/page.tsx (nuevas), src/app/auth/login/page.tsx, src/components/auth/AuthGateModal.tsx, src/components/auth/README.md, src/core/routes.ts
+- GraphQL: nuevas `RequestPasswordReset`, `PasswordResetTokenStatus`, `ResetPassword` (kadesh-back, rama `feat/forgot-password`)
+- Móvil: [prompt](../mobile-sync/2026-12-02-olvide-mi-contrasena.md)
+
 ## 2026-11-30 · perf: directorio /organizaciones paginado y con búsqueda en el servidor
 - Rama: feat/rescue-directory-server-search
 - Qué cambió y por qué: parte 3 del prompt de móvil `2026-11-30-consultas-nuevas-del-back`. Antes se pedían hasta 500 espacios y se filtraban en el navegador.

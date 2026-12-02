@@ -38,12 +38,24 @@ Configuración que pide:
 
 Login y Google usan el mismo mapper.
 
+## Olvidé mi contraseña
+
+Desde el 2026-12-02. El enlace «¿Olvidaste tu contraseña?» está junto a la etiqueta de la contraseña en `/auth/login` y en **Ya tengo cuenta** del modal. Pasa el correo ya escrito.
+- `/auth/recuperar` (`ForgotPasswordForm`) pide el correo y llama `requestPasswordReset`. El back responde lo mismo exista o no la cuenta, así que el texto dice «Si … tiene una cuenta, te llegará un enlace». «Mandar otra vez» se habilita a los 60 s (el back además topa 3 correos por hora por cuenta).
+- El correo lleva a `/auth/restablecer?token=…` (`ResetPasswordForm`). La página revisa el enlace una vez (`passwordResetTokenStatus`): si venció o ya se usó lo dice antes de que la persona escriba y ofrece pedir otro. Con la contraseña nueva (mínimo 8, dos veces) llama `resetPassword` y entra con `useLogin` a la portada.
+- Al guardarla, el back cierra las demás sesiones y manda el aviso «Tu contraseña cambió». El enlace vale 1 hora y una sola vez. Detalle en kadesh-back `models/User/README.md`.
+- Sirve a quien nunca tuvo contraseña: pacientes que dio de alta una veterinaria y cuentas de Google.
+- Las dos páginas llevan `noindex`; la del token además `referrer: no-referrer`, para que el token no salga a otros sitios.
+- `AuthShell` es el marco común de las tres páginas (foto, logo y tarjeta) y exporta las clases de los campos.
+
+## Cambiar contraseña (Perfil → Datos)
+
+`src/components/profile/PasswordSection.tsx`, tarjeta «Contraseña» junto a los datos del perfil. Al abrir la vista pregunta una vez `myAccountHasPassword` (`network-only`):
+- **Con contraseña:** botón «Cambiar contraseña» que abre el formulario (actual, nueva y repetir; mínimo 8; la nueva distinta de la actual). `changeMyPassword` responde un token nuevo: el cambio cierra todas las sesiones, también esta, así que se guarda con `writeSessionToken` (`kadesh/utils/sessionToken`) antes de cualquier otra petición. «No la recuerdo» manda el enlace de «¿Olvidaste tu contraseña?» a su correo.
+- **Sin contraseña** (la dio de alta una veterinaria o entra con Google): «Mandarme el enlace» para crearla por correo.
+
+Todas las operaciones mandan `product: "pet"`: el enlace y los correos salen de Kadesh Pet. Kadesh Negocios tiene sus propias páginas y manda `"saas"`.
+
 ## Pendiente
 
-Anotado el 2026-10-23, con la cartilla de mascotas. Hoy no hay ninguna forma de recuperar o cambiar una contraseña, ni en la web ni en el backend (`auth/auth.ts` no tiene `passwordResetLink`).
-
-- **Olvidé mi contraseña**: botón en el login que manda por correo un enlace para poner una contraseña nueva (enlace firmado, con vencimiento y de un solo uso).
-  - Es urgente para las cuentas que creó otra persona. Los pacientes que da de alta una veterinaria (`createPetPlacePatient`) no tienen contraseña; solo pueden entrar con Google si su correo es de Google.
-- **Cambiar contraseña** en Perfil → Datos: contraseña actual + nueva (mínimo 8, igual que el registro).
-  - Prioridad para quien registró un dueño principal desde la cartilla (`registerPetFamilyMember`): su contraseña la eligió ese familiar, que la sigue conociendo.
-- Cuando existan, el correo de `sendPetFamilyAccountEmail` (kadesh-back) debe invitar a cambiarla, y la app móvil necesita lo mismo (prompt en `docs/mobile-sync/`).
+- La app móvil (prompt en `docs/mobile-sync/2026-12-02-olvide-mi-contrasena.md`).

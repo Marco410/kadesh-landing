@@ -3,6 +3,7 @@
 import { useSearchParams } from "next/navigation";
 import { AppPageHeader, useIsClient } from "kadesh/components/app-shell";
 import ProfileData from "kadesh/components/profile/ProfileData";
+import PasswordSection from "kadesh/components/profile/PasswordSection";
 import { BlockedUsersSection } from "kadesh/components/moderation";
 import UserPostsSection from "kadesh/components/profile/UserPostsSection";
 import UserAnimalsSection from "kadesh/components/profile/UserAnimalsSection";
@@ -77,7 +78,8 @@ export default function ProfilePage() {
         <div className="grid grid-cols-1 items-start gap-4 xl:grid-cols-2">
           <ProfileData user={user} />
           <PublicProfileSettings userId={user.id} hasPhone={Boolean(user.phone?.trim())} />
-          <BlockedUsersSection index={3} />
+          <PasswordSection email={user.email} index={3} />
+          <BlockedUsersSection index={4} />
         </div>
       ) : null}
       {view === "paws" ? <PawsSection userId={user.id} /> : null}

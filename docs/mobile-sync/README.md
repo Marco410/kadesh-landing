@@ -62,3 +62,4 @@ Los prompts se crean con [`_TEMPLATE.md`](_TEMPLATE.md) y se nombran `YYYY-MM-DD
 | 2026-11-25 | [«Dame una patita»: muro de patitas y top de donantes](2026-11-25-dame-una-patita.md) | shared | pendiente |
 | 2026-11-27 | [Pedidos recurrentes y la tienda en la ficha de la mascota](2026-11-27-pedidos-recurrentes.md) | profile | pendiente |
 | 2026-11-27 | [Pegar un enlace de Google Maps para poner el pin](2026-11-27-enlace-google-maps-en-ubicacion.md) | animals | pendiente |
+| 2026-12-02 | [«¿Olvidaste tu contraseña?» y «Cambiar contraseña»](2026-12-02-olvide-mi-contrasena.md) | auth | pendiente |

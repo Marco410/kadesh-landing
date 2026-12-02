@@ -8,6 +8,11 @@ export const Routes = {
   auth: {
     login: '/auth/login',
     register: '/auth/register',
+    /** «¿Olvidaste tu contraseña?»: pide el enlace por correo. `email` prefills the field. */
+    forgotPassword: (email?: string): string =>
+      email ? `/auth/recuperar?email=${encodeURIComponent(email)}` : '/auth/recuperar',
+    /** Where the emailed link lands (kadesh-back `utils/auth/passwordReset.ts` builds it). */
+    resetPassword: '/auth/restablecer',
   },
   // Home
   home: '/',

@@ -2,6 +2,7 @@
 
 import { useEffect, useState, type FormEvent } from "react";
 import { createPortal } from "react-dom";
+import Link from "next/link";
 import { AnimatePresence, motion } from "framer-motion";
 import { HugeiconsIcon } from "@hugeicons/react";
 import {
@@ -13,6 +14,7 @@ import {
 import { useUiMotion } from "kadesh/components/shared/motion";
 import { useLogin, useRegister } from "kadesh/components/auth/hooks";
 import GoogleAuthSection from "kadesh/components/auth/GoogleAuthSection";
+import { Routes } from "kadesh/core/routes";
 
 type AuthTab = "register" | "login";
 
@@ -336,9 +338,18 @@ export default function AuthGateModal({
                     />
                   </div>
                   <div>
-                    <label htmlFor="gate-login-password" className={LABEL_CLASS}>
-                      Contraseña
-                    </label>
+                    <div className="flex items-baseline justify-between gap-3">
+                      <label htmlFor="gate-login-password" className={LABEL_CLASS}>
+                        Contraseña
+                      </label>
+                      <Link
+                        href={Routes.auth.forgotPassword(login.email.trim() || undefined)}
+                        onClick={onClose}
+                        className="mb-1 py-1 text-xs font-semibold text-kadesh underline-offset-2 hover:underline focus:outline-none focus-visible:ring-2 focus-visible:ring-kadesh rounded"
+                      >
+                        ¿Olvidaste tu contraseña?
+                      </Link>
+                    </div>
                     <div className="relative">
                       <input
                         id="gate-login-password"

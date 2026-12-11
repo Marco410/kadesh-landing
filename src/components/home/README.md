@@ -63,9 +63,11 @@ Sin ubicación, `getNearbyAnimals` devuelve los más recientes. Omite `lat`/`lng
 
 Va justo después de los reportes: a quien está buscando le dice que esto sí funciona, con casos reales.
 
-- **Servidor** (`ReunionsSection`, datos de `fetchReunionStories` en `server.ts`, revalida cada 10 min): `petReunionStories(take: 6)` de kadesh-back. Son casos cerrados con hogar (`reunited`, `adopted`, `other_home`) cuya persona aceptó publicar la historia (`storyConsent`), del cierre más reciente al más viejo. Todo llega en el HTML; el navegador no pide nada.
+- **Servidor** (`ReunionsSection`, datos de `fetchHomeCases` en `server.ts`, revalida cada 10 min): `petHomeCases(take: 6, storiesFirst: true)` de kadesh-back. Son los casos cerrados con hogar (`reunited`, `adopted`, `other_home`), primero los que traen historia publicada por su familia (`storyConsent`) y luego los demás, del cierre más reciente al más viejo. Sin historia, la tarjeta dice una línea según el desenlace. Todo llega en el HTML; el navegador no pide nada.
 - El back recorta la historia a 280 caracteres y le quita teléfonos, correos y enlaces. Nunca manda el contacto ni quién lo reportó. Para retirar una historia: en el Admin UI, apagar `storyConsent` o vaciar `outcomeStory`.
-- Con menos de 2 historias la sección no se pinta. La etiqueta de arriba dice «N ya tienen hogar» (reencuentros + adopciones de `petLandingStats`) desde 10; si no, «Reencuentros».
+- Con menos de 2 casos la sección no se pinta. La etiqueta de arriba dice «N ya tienen hogar» (el `total` de `petHomeCases`) desde 10; si no, «Reencuentros». Si hay más casos que los 6, «Ver los N casos» lleva a `/reencuentros`.
+- `ReunionCard` es la tarjeta de la portada y de `/reencuentros`: todas miden lo mismo (foto 4:3, nombre y lugar en una línea, tres líneas de texto reservadas). La foto va en `ReunionCover` (cliente): si la URL firmada ya caducó o falla, pinta el mismo marco con un corazón en lugar del ícono roto.
+- `/reencuentros` (`src/app/reencuentros/page.tsx`): todos los casos, 24 por página (`?pagina=2`), una consulta de servidor por página, `revalidate = 600`.
 - Cada tarjeta enlaza a la ficha del animal. Abajo, «¿Se perdió la tuya? Repórtala gratis» (`ReportLink`).
 
 ## Alertas de zona

@@ -22,7 +22,8 @@ import {
   fetchPetLandingStats,
   fetchRecentReports,
   fetchRecentZoneAlerts,
-  fetchReunionStories,
+  fetchHomeCases,
+  HOME_CASES_LIMIT,
 } from "kadesh/components/home/server";
 import { fetchHomeEvents } from "kadesh/components/events/server";
 import { fetchRescueAllies } from "kadesh/components/rescue/server";
@@ -41,13 +42,13 @@ export const metadata: Metadata = {
 };
 
 export default async function HomePage() {
-  const [stats, recentReports, zoneAlerts, events, allies, reunionStories, rankingMonth, rankingAllTime, donations] = await Promise.all([
+  const [stats, recentReports, zoneAlerts, events, allies, homeCases, rankingMonth, rankingAllTime, donations] = await Promise.all([
     fetchPetLandingStats(),
     fetchRecentReports(),
     fetchRecentZoneAlerts(),
     fetchHomeEvents(),
     fetchRescueAllies(HOME_ALLIES_MAX),
-    fetchReunionStories(),
+    fetchHomeCases({ take: HOME_CASES_LIMIT, storiesFirst: true }),
     // Mismos argumentos que /ranking: las dos páginas comparten la caché de Next.
     fetchPawLeaderboard("month"),
     fetchPawLeaderboard("all_time"),
@@ -73,7 +74,7 @@ export default async function HomePage() {
           el de sus vecinas.
         */}
         <RecentReportsSection initialReports={recentReports} />
-        <ReunionsSection stories={reunionStories} stats={stats} />
+        <ReunionsSection data={homeCases} />
         <ZoneAlertsSection alerts={zoneAlerts} />
         <HowItWorksSection />
         <FirstHoursSection />

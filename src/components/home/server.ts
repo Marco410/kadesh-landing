@@ -289,24 +289,29 @@ export async function fetchRecentReports(): Promise<RecentReport[]> {
   }
 }
 
-const REUNION_STORIES_QUERY = `
-  query PetReunionStories($take: Int) {
-    petReunionStories(take: $take) {
-      id
-      slug
-      displayName
-      outcome
-      closedAt
-      story
-      city
-      state
-      coverUrl
+const HOME_CASES_QUERY = `
+  query PetHomeCases($take: Int, $skip: Int, $storiesFirst: Boolean) {
+    petHomeCases(take: $take, skip: $skip, storiesFirst: $storiesFirst) {
+      total
+      cases {
+        id
+        slug
+        displayName
+        outcome
+        closedAt
+        story
+        city
+        state
+        coverUrl
+      }
     }
   }
 `;
 
-/** Historias de reencuentro de la portada (`ReunionsSection`). */
-export const REUNION_STORIES_LIMIT = 6;
+/** Casos de la portada (`ReunionsSection`): dos filas de tres en escritorio. */
+export const HOME_CASES_LIMIT = 6;
+/** Casos por página en `/reencuentros` (tope del back: 24). */
+export const REUNIONS_PAGE_SIZE = 24;
 
 export type ReunionStory = {
   id: string;
@@ -315,39 +320,52 @@ export type ReunionStory = {
   /** reunited | adopted | other_home */
   outcome: string;
   closedAt: string | null;
-  story: string;
+  /** Solo si la familia aceptó publicarla (`storyConsent`). */
+  story: string | null;
   city: string | null;
   state: string | null;
   coverUrl: string | null;
 };
 
+export type HomeCasesPage = { total: number; cases: ReunionStory[] };
+
 /**
- * Reencuentros con historia publicable (`storyConsent`), del más reciente al más viejo. Solo
- * servidor y con la ventana de 10 min de la portada (las fotos son URLs firmadas de 1 h). Si el
- * API falla, lista vacía: la sección no se pinta y la portada sigue.
+ * Casos cerrados con hogar (`petHomeCases`), con historia solo si la familia la aceptó. La portada
+ * pide los primeros 6 con historia primero; `/reencuentros` pagina todos del más reciente al más
+ * viejo. Solo servidor y con la ventana de 10 min (las fotos son URLs firmadas de 1 h). Si el API
+ * falla, página vacía: la sección no se pinta y la portada sigue.
  */
-export async function fetchReunionStories(): Promise<ReunionStory[]> {
+export async function fetchHomeCases({
+  take,
+  skip = 0,
+  storiesFirst = false,
+}: {
+  take: number;
+  skip?: number;
+  storiesFirst?: boolean;
+}): Promise<HomeCasesPage> {
+  const empty: HomeCasesPage = { total: 0, cases: [] };
   const apiUrl = process.env.NEXT_PUBLIC_API_URL;
-  if (!apiUrl) return [];
+  if (!apiUrl) return empty;
   try {
     const response = await fetch(apiUrl, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ query: REUNION_STORIES_QUERY, variables: { take: REUNION_STORIES_LIMIT } }),
+      body: JSON.stringify({ query: HOME_CASES_QUERY, variables: { take, skip, storiesFirst } }),
       next: { revalidate: ZONE_ALERTS_REVALIDATE_SECONDS },
     });
-    if (!response.ok) return [];
+    if (!response.ok) return empty;
     const payload = (await response.json()) as {
-      data?: { petReunionStories: ReunionStory[] | null };
+      data?: { petHomeCases: HomeCasesPage | null };
       errors?: Array<{ message?: string }>;
     };
     if (payload.errors?.length) {
-      console.error('PetReunionStories GraphQL errors:', payload.errors);
-      return [];
+      console.error('PetHomeCases GraphQL errors:', payload.errors);
+      return empty;
     }
-    return payload.data?.petReunionStories ?? [];
+    return payload.data?.petHomeCases ?? empty;
   } catch (error) {
-    console.error('PetReunionStories GraphQL fetch failed:', error);
-    return [];
+    console.error('PetHomeCases GraphQL fetch failed:', error);
+    return empty;
   }
 }

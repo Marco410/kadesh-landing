@@ -15,6 +15,17 @@ Formato:
 
 ---
 
+## 2026-12-11 · feat: «Ya volvieron a casa» con todos los casos y página `/reencuentros`
+- Rama: feat/reunions-page (kadesh-back: feat/pet-home-cases)
+- Qué cambió y por qué: la sección de la portada solo mostraba 3 historias (las que tienen permiso de publicarse) aunque había 11 casos con hogar, y con las fotos caducadas se veía el ícono roto con el texto alternativo encima.
+  - La portada pide `petHomeCases(take: 6, storiesFirst: true)`: primero los casos con historia publicada y luego los demás. Sin historia, la tarjeta dice una línea según cómo terminó el caso. La cifra «N ya tienen hogar» sale del mismo `total`.
+  - Nueva página `/reencuentros` con todos los casos cerrados con hogar, 24 por página (`?pagina=N`), del más reciente al más viejo. La portada enlaza «Ver los N casos». Va en el sitemap.
+  - `ReunionCard` (compartida): todas las tarjetas miden lo mismo. `ReunionCover`: si la foto falla, el mismo marco con un corazón.
+  - Ojo: la portada en producción se está sirviendo `STALE` con HTML del 2026-12-09 (URLs firmadas del 9, caducadas a la hora); la revalidación de OpenNext no está corriendo para `/`. El respaldo de imagen lo disimula, pero hay que revisar los logs del worker.
+- Archivos: src/components/home/{ReunionCard.tsx,ReunionCover.tsx} (nuevos), src/app/reencuentros/page.tsx (nueva), src/components/home/{ReunionsSection.tsx,server.ts,index.ts,README.md}, src/app/page.tsx, src/app/sitemap.ts, src/core/routes.ts
+- GraphQL: nueva consulta de servidor `PetHomeCases` (`petHomeCases(take, skip, storiesFirst)` en kadesh-back). Deja de usarse `PetReunionStories` en la web (sigue en el back).
+- Móvil: [prompt](../mobile-sync/2026-12-11-ya-volvieron-a-casa.md)
+
 ## 2026-12-02 · feat: «Cambiar contraseña» en Perfil y enlaces por producto
 - Rama: feat/forgot-password
 - Qué cambió y por qué: faltaba poder cambiar la contraseña con la sesión abierta, y el enlace de «¿Olvidaste tu contraseña?» debía ser de cada producto.

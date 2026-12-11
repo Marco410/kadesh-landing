@@ -2,6 +2,7 @@ export { default as HeroSection } from './HeroSection';
 export { default as RecentReportsSection } from './RecentReportsSection';
 export { default as ZoneAlertsSection } from './ZoneAlertsSection';
 export { default as ReunionsSection } from './ReunionsSection';
+export { default as ReunionCard } from './ReunionCard';
 export { default as UpcomingEventsSection } from './UpcomingEventsSection';
 export { default as HowItWorksSection } from './HowItWorksSection';
 export { default as FirstHoursSection } from './FirstHoursSection';

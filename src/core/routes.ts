@@ -169,6 +169,8 @@ export const Routes = {
   allies: '/aliados',
   /** Quién apoya más: ranking público de huellitas (este mes y de siempre). */
   ranking: '/ranking',
+  /** «Ya volvieron a casa»: todos los casos cerrados con hogar, paginados (`?pagina=2`). */
+  reunions: '/reencuentros',
   /** Perfil público de una persona (nivel, reportes, eventos, espacios y clínicas). */
   publicProfile: (username: string): string => `/u/${encodeURIComponent(username)}`,
 

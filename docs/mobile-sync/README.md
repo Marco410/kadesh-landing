@@ -64,3 +64,4 @@ Los prompts se crean con [`_TEMPLATE.md`](_TEMPLATE.md) y se nombran `YYYY-MM-DD
 | 2026-11-27 | [Pegar un enlace de Google Maps para poner el pin](2026-11-27-enlace-google-maps-en-ubicacion.md) | animals | pendiente |
 | 2026-12-02 | [«¿Olvidaste tu contraseña?» y «Cambiar contraseña»](2026-12-02-olvide-mi-contrasena.md) | auth | pendiente |
 | 2026-12-11 | [«Ya volvieron a casa»: casos con hogar](2026-12-11-ya-volvieron-a-casa.md) | animals | pendiente |
+| 2026-12-15 | [El link de Google Maps no es el lugar del reporte](2026-12-15-lugar-sin-links.md) | animals | pendiente |

@@ -1,3 +1,5 @@
+import { stripUrls } from 'kadesh/utils/stripUrls';
+
 /** Morelia, Michoacán. Centro del mapa cuando no hay ubicación del usuario. */
 export const MORELIA_CENTER = { lat: 19.705, lng: -101.194 };
 
@@ -102,7 +104,7 @@ export function parseNominatimPlace(data: NominatimResult): ParsedPlace {
 
 /** Texto que escribió quien reporta, para el título. No usa la colonia del geocodificador. */
 export function placeLabelFromAddress(address: string): string {
-  const parts = address
+  const parts = stripUrls(address)
     .split(',')
     .map((part) => part.trim())
     .filter((part) => part && !/^\d{4,6}$/.test(part));

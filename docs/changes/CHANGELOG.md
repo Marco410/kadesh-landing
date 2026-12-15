@@ -15,6 +15,17 @@ Formato:
 
 ---
 
+## 2026-12-15 · fix: el link de Google Maps ya no sale como lugar del reporte
+- Rama: fix/place-label-strip-urls (kadesh-back: misma rama, sobre `develop`)
+- Qué cambió y por qué: si quien reporta pegaba el link de Google Maps en la dirección («https://maps.app.goo.gl/…, San Felipe Jalapa de Díaz, Oaxaca»), `placeLabelFromAddress` tomaba el link como lugar. Salía en el título y en la tarjeta de Facebook («Soni · Perdido en https://maps.app.goo.gl/…»), en la tarjeta OG («Última ubicación: https://…») y en el slug.
+  - Nuevo `stripUrls` (`src/utils/stripUrls.ts`, misma regla en kadesh-back): quita links (`http(s)://`, `www.`, `dominio.gl|com|mx|…/…`) y deja el resto de la dirección. El link termina antes de «, » o de un espacio, porque los links largos de Google Maps llevan comas («@19.7,-101.1,17z»).
+  - `placeLabelFromAddress` (formulario web y `createAnimalReport` del back) ignora los links: el ejemplo queda «San Felipe Jalapa de Díaz».
+  - El back limpia `AnimalLog.placeLabel` al guardar (hook del campo) y `placeLabel` de los avistamientos.
+  - Reportes ya guardados: título, descripción, JSON-LD y tarjeta OG (`animalShareFacts`) y la bitácora de la ficha quitan el link al mostrar. El slug ya publicado no cambia (los links compartidos siguen sirviendo). Para que Facebook muestre el título nuevo hay que volver a raspar la URL en el Sharing Debugger.
+- Archivos: src/utils/stripUrls.ts (nuevo), src/components/animals/{animal-seo.ts,nuevo/nominatimPlace.ts,detail/LogTimeline.tsx,sightings/ReportSightingSheet.tsx}; kadesh-back: utils/pet/animalReport.ts, models/Pet/Animal/AnimalLog/AnimalLog.ts, graphql/customs/mutations/pet/animalSightings.ts
+- GraphQL: ninguna (sin cambio de esquema)
+- Móvil: [prompt](../mobile-sync/2026-12-15-lugar-sin-links.md)
+
 ## 2026-12-11 · feat: «Ya volvieron a casa» con todos los casos y página `/reencuentros`
 - Rama: feat/reunions-page (kadesh-back: feat/pet-home-cases)
 - Qué cambió y por qué: la sección de la portada solo mostraba 3 historias (las que tienen permiso de publicarse) aunque había 11 casos con hogar, y con las fotos caducadas se veía el ícono roto con el texto alternativo encima.

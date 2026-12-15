@@ -4,6 +4,7 @@ import { SITE_URL } from 'kadesh/core/site';
 import { ANIMAL_TYPE_LABELS, getStatusLabel } from './constants';
 import { animalCoverUrl, type AnimalShareData } from './server';
 import { animalDisplayName, animalNameSource } from 'kadesh/components/animals/animalName';
+import { stripUrls } from 'kadesh/utils/stripUrls';
 
 const DESCRIPTION_MAX = 200;
 
@@ -66,7 +67,8 @@ export function animalShareFacts(animal: AnimalShareData): AnimalShareFacts {
       animal.color?.trim() || '',
       animal.size?.trim() || '',
     ].filter(Boolean),
-    location: [log?.placeLabel, log?.city, log?.state].filter(Boolean).join(', '),
+    // Reportes viejos pueden traer el link de Google Maps en `placeLabel`: no sale al compartir.
+    location: [log?.placeLabel, log?.city, log?.state].map(stripUrls).filter(Boolean).join(', '),
     seenAt: formatSeenAt(log?.date_status || log?.createdAt),
   };
 }

@@ -12,6 +12,7 @@ import { friendlyErrorText } from 'kadesh/utils/errorText';
 import { useUser } from 'kadesh/utils/UserContext';
 import ChoiceChip from '../nuevo/ChoiceChip';
 import LocationPicker from '../nuevo/LocationPicker';
+import { stripUrls } from 'kadesh/utils/stripUrls';
 import {
   REPORT_ANIMAL_SIGHTING_MUTATION,
   type ReportAnimalSightingResponse,
@@ -133,7 +134,7 @@ export default function ReportSightingSheet({
             animalId,
             lat,
             lng,
-            placeLabel: address || null,
+            placeLabel: stripUrls(address) || null,
             city: city || null,
             state: state || null,
             seenAt: date.iso,

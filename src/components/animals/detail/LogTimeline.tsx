@@ -3,6 +3,7 @@
 import { useState, useEffect, useMemo } from "react";
 import { AnimatePresence, motion } from "framer-motion";
 import { formatDate } from "kadesh/utils/format-date";
+import { stripUrls } from "kadesh/utils/stripUrls";
 import { getStatusLabel, getStatusColor } from "../constants";
 import { HugeiconsIcon } from "@hugeicons/react";
 import {
@@ -71,15 +72,17 @@ function isPlaceholderNote(notes?: string | null) {
   );
 }
 
+/** Sin el link de Google Maps que a veces pegan en la dirección: el mapa ya lleva al lugar. */
 function placeLabel(log: Log) {
   return [log.address, log.city, log.state, log.country]
+    .map(stripUrls)
     .filter(Boolean)
     .join(", ");
 }
 
 /** Ciudad y estado (o la dirección si no hay): lo que dice el respaldo si no se ve el mapa. */
 function areaLabel(log: Log) {
-  return [log.city, log.state].filter(Boolean).join(", ") || log.address || null;
+  return [log.city, log.state].filter(Boolean).join(", ") || stripUrls(log.address) || null;
 }
 
 function directionsUrl(lat: string | number, lng: string | number) {

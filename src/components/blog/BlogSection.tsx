@@ -95,6 +95,7 @@ function BlogSectionContent({
     loading,
     isPageLoading,
     error,
+    retry,
     currentPage,
     totalPages,
     nextPage,
@@ -134,6 +135,7 @@ function BlogSectionContent({
       <ErrorState
         message={friendlyErrorText(error, 'No se pudieron cargar los artículos. Intenta de nuevo.')}
         title="Error al cargar los posts"
+        onRetry={retry}
       />
     );
   }

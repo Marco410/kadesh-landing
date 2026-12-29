@@ -19,7 +19,8 @@ import { reportClientError } from "./reportClientError";
  * back en un aviso, una vez cada 30 s, porque muchas pantallas solo muestran un texto genérico.
  */
 
-const TRACK_OPERATION = "TrackEvents";
+/** Sent in the background: if they fail nobody notices, so they are not an error to review. */
+const SILENT_OPERATIONS = new Set(["TrackEvents", "RecordPetPlaceView", "RecordStoreProductView"]);
 const BLOCKING_CODES = new Set(["RATE_LIMITED", "IP_BLOCKED"]);
 const NOTICE_EVERY_MS = 30_000;
 let lastNoticeAt = 0;
@@ -62,7 +63,7 @@ export const requestErrorLink = onError(({ graphQLErrors, networkError, operatio
     return;
   }
   if (!networkError) return;
-  if (operation.operationName === TRACK_OPERATION) return;
+  if (SILENT_OPERATIONS.has(operation.operationName)) return;
   const error = networkError as Error & { statusCode?: number };
   if (!shouldReport(error)) return;
   reportClientError({

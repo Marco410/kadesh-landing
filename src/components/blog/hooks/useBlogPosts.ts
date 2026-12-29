@@ -52,7 +52,7 @@ export function useBlogPosts({
 
   const canUseInitial = currentPage === 1 && initialPosts.length > 0;
 
-  const { data, previousData, loading, error } = useQuery<
+  const { data, previousData, loading, error, refetch } = useQuery<
     GetPostsQueryResult,
     GetPostsQueryVariables
   >(GET_POSTS_QUERY, {
@@ -101,6 +101,7 @@ export function useBlogPosts({
     loading: isLoading,
     isPageLoading: loading && !isLoading,
     error,
+    retry: () => void refetch().catch(() => undefined),
     currentPage,
     totalPages,
     totalPosts,
